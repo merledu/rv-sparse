@@ -34,12 +34,15 @@ static void skip_comments(FILE *fin, char *buf, int bufsz) {
 }
 
 // Parse the %%MatrixMarket banner to find out if this is a "pattern" file
-// (no values, only structure) and whether it is "symmetric".
+// (no values, only structure) and whether it is "symmetric" or
+// "skew-symmetric".
 // Returns 1 on success, 0 if the banner is missing or malformed.
-static int parse_banner(const char *buf, int *is_pattern, int *is_symmetric) {
+static int parse_banner(const char *buf, int *is_pattern, int *is_symmetric,
+                        int *is_skew) {
   char object[64], format[64], field[64], symmetry[64];
   *is_pattern = 0;
   *is_symmetric = 0;
+  *is_skew = 0;
 
   // banner must start with %%MatrixMarket
   if (strncmp(buf, "%%MatrixMarket", 14) != 0) {
@@ -54,6 +57,10 @@ static int parse_banner(const char *buf, int *is_pattern, int *is_symmetric) {
   }
   if (strcmp(symmetry, "symmetric") == 0) {
     *is_symmetric = 1;
+  }
+  if (strcmp(symmetry, "skew-symmetric") == 0) {
+    *is_symmetric = 1;
+    *is_skew = 1;
   }
   return 1;
 }
@@ -163,9 +170,9 @@ struct CSR assemble_csr_matrix(const char *filePath) {
   char buffer[2048];
 
   // -- step 1: parse the %%MatrixMarket banner from the very first line --
-  int is_pattern = 0, is_symmetric = 0;
+  int is_pattern = 0, is_symmetric = 0, is_skew = 0;
   if (fgets(buffer, sizeof(buffer), fin) != NULL) {
-    parse_banner(buffer, &is_pattern, &is_symmetric);
+    parse_banner(buffer, &is_pattern, &is_symmetric, &is_skew);
   }
 
   // -- step 2: skip remaining comment lines, land on the dimensions line --
@@ -224,6 +231,7 @@ struct CSR assemble_csr_matrix(const char *filePath) {
   // -- step 4: expand symmetric storage --
   // Symmetric MM files store only the lower (or upper) triangle.  Expand to
   // the full pattern by appending the mirror of every off-diagonal entry.
+  // Skew-symmetric files mirror with the value negated, since A(j,i) = -A(i,j).
   if (is_symmetric) {
     int stored = nnz;
     // worst case: every entry is off-diagonal, so we need 2 * stored
@@ -244,7 +252,7 @@ struct CSR assemble_csr_matrix(const char *filePath) {
       if (coo_row[k] != coo_col[k]) { // skip diagonal, it doesn't mirror
         coo_row[nnz] = coo_col[k];
         coo_col[nnz] = coo_row[k];
-        coo_val[nnz] = coo_val[k];
+        coo_val[nnz] = is_skew ? -coo_val[k] : coo_val[k];
         nnz++;
       }
     }
