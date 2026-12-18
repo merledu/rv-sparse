@@ -211,7 +211,20 @@ struct CSR assemble_csr_matrix(const char *filePath) {
       }
     }
 
-    row -= 1; // Matrix Market is 1-indexed
+    // Matrix Market is 1-indexed; anything outside the header's size would
+    // index past row_count and cursor below.
+    if (row < 1 || row > M || col < 1 || col > N) {
+      fprintf(stderr,
+              "assemble_csr_matrix: entry (%d, %d) is outside the %d x %d "
+              "matrix\n",
+              row, col, M, N);
+      free(coo_row);
+      free(coo_col);
+      free(coo_val);
+      fclose(fin);
+      return matrix;
+    }
+    row -= 1;
     col -= 1;
 
     coo_row[nnz] = row;
