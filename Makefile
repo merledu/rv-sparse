@@ -45,8 +45,9 @@ TOOLS_INC_DIR    := $(TOOLS_DIR)/include
 
 ifeq ($(TARGET_ARCH), riscv)
     CC := riscv64-linux-gnu-gcc
-    AR := riscv64-linux-gnu-ar
-    # AR := riscv64-linux-gnu-gcc-ar
+    # gcc-ar is the LTO-aware wrapper; plain ar fails on -flto objects when the
+    # toolchain's LTO plugin is not auto-discovered (e.g. nixpkgs cross GCC 16).
+    AR := riscv64-linux-gnu-gcc-ar
 
     ARCH_FLAGS := -march=rv64gcv -mabi=lp64d -static
     EXEC_WRAPPER := qemu-riscv64-static -cpu rv64,v=true
