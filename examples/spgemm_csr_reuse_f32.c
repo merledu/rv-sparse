@@ -43,11 +43,23 @@ int main(void)
 
     rvsp_csr_matrix_t A;
     rvsp_csr_matrix_t B;
+    rvsp_status_t status;
 
-    rvsp_csr_create(&A, 2, 2, 3,
-                    a_row_ptr, a_col_idx, a_values, RVSP_DTYPE_FP32);
-    rvsp_csr_create(&B, 2, 2, 2,
-                    b_row_ptr, b_col_idx, b_values, RVSP_DTYPE_FP32);
+    status = rvsp_csr_create(&A, 2, 2, 3,
+                             a_row_ptr, a_col_idx, a_values, RVSP_DTYPE_FP32);
+    if (status != RVSP_SUCCESS)
+    {
+        printf("create A: %s\n", rvsp_status_to_string(status));
+        return 1;
+    }
+
+    status = rvsp_csr_create(&B, 2, 2, 2,
+                             b_row_ptr, b_col_idx, b_values, RVSP_DTYPE_FP32);
+    if (status != RVSP_SUCCESS)
+    {
+        printf("create B: %s\n", rvsp_status_to_string(status));
+        return 1;
+    }
 
     rvsp_spgemm_descr_t d;
     rvsp_spgemm_descr_create(&d);
