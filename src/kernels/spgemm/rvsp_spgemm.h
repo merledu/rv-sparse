@@ -44,10 +44,13 @@ typedef enum
     RVSP_CSR_DUPLICATE          /* repeated column within a row          */
 } rvsp_csr_status_t;
 
-/* O(nnz), no allocation. bad_row_out is optional and gets -1 if not row specific. */
+/* O(nnz), no allocation. bad_row_out is optional and gets -1 if not row specific.
+ * nnz is the length of col_idx: row_ptr[rows] must equal it, otherwise the
+ * kernels would read past the column array. */
 rvsp_csr_status_t rvsp_csr_check(int32_t rows, int32_t cols,
                                        const int32_t *row_ptr,
                                        const int32_t *col_idx,
+                                       int32_t nnz,
                                        int32_t *bad_row_out);
 
 const char *rvsp_csr_status_string(rvsp_csr_status_t status);
