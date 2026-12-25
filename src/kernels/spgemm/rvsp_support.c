@@ -30,8 +30,9 @@ rvsp_spgemm_buffer_size(
 
 /*
  * Checks that CSR is canonical (row_ptr non-decreasing from 0, columns in
- * range, ascending, no duplicates). On failure returns the reason and, when
- * bad_row_out is given, the offending row.
+ * range, ascending, no duplicates) and that row_ptr[rows] matches the length
+ * of col_idx. On failure returns the reason and, when bad_row_out is given,
+ * the offending row.
  */
 rvsp_csr_status_t
 rvsp_csr_check(
@@ -39,6 +40,7 @@ rvsp_csr_check(
     int32_t cols,
     const int32_t *row_ptr,
     const int32_t *col_idx,
+    int32_t nnz,
     int32_t *bad_row_out)
 {
     if (bad_row_out != NULL)
@@ -46,12 +48,19 @@ rvsp_csr_check(
         *bad_row_out = -1;
     }
 
-    if (rows < 0 || cols < 0 || row_ptr == NULL)
+    if (rows < 0 || cols < 0 || nnz < 0 || row_ptr == NULL)
     {
         return RVSP_CSR_BAD_ROW_PTR;
     }
 
     if (row_ptr[0] != 0)
+    {
+        return RVSP_CSR_BAD_ROW_PTR;
+    }
+
+    /* Every column read by the kernels is bounded by row_ptr[rows], so it
+     * must not exceed the actual length of col_idx. */
+    if (row_ptr[rows] != nnz)
     {
         return RVSP_CSR_BAD_ROW_PTR;
     }

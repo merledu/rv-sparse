@@ -42,10 +42,10 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
      * The kernel assumes canonical CSR, so validate it once before entering
      * the unchecked hot path.
      */
-    if (rvsp_csr_check(A->rows, A->cols, A->row_ptr, A->col_idx, NULL)
-            != RVSP_CSR_OK ||
-        rvsp_csr_check(B->rows, B->cols, B->row_ptr, B->col_idx, NULL)
-            != RVSP_CSR_OK)
+    if (rvsp_csr_check(A->rows, A->cols, A->row_ptr, A->col_idx, A->nnz,
+                       NULL) != RVSP_CSR_OK ||
+        rvsp_csr_check(B->rows, B->cols, B->row_ptr, B->col_idx, B->nnz,
+                       NULL) != RVSP_CSR_OK)
     {
         return RVSP_ERROR_INVALID_CSR;
     }

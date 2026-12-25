@@ -91,7 +91,7 @@ int main(int argc, char **argv) {
         int32_t bad_row = -1;
 
         rvsp_csr_status_t st =
-            rvsp_csr_check(rows, cols, row_ptr, col_idx, &bad_row);
+            rvsp_csr_check(rows, cols, row_ptr, col_idx, nnz, &bad_row);
 
         char detail[256];
 
