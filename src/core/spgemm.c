@@ -99,6 +99,12 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
     }
 
     /*
+     * C may be the same object as A or B, so copy the inputs before changing C.
+     */
+    const rvsp_csr_matrix_t a = *A;
+    const rvsp_csr_matrix_t b = *B;
+
+    /*
      * Compute writes directly into the caller-owned C buffers.
      */
     C->rows = A->rows;
@@ -111,7 +117,7 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
     C->format = RVSP_FORMAT_CSR;
     C->owns_data = 1;
 
-    status = rvsp_spgemm_compute(descr, A, B, C, workspace);
+    status = rvsp_spgemm_compute(descr, &a, &b, C, workspace);
 
     free(workspace);
     rvsp_spgemm_descr_destroy(descr);
