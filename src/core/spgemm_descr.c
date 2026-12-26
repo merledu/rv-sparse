@@ -9,6 +9,7 @@
  * numeric multiplies with the same sparsity pattern.
  */
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -157,6 +158,79 @@ static rvsp_status_t check_operand(const rvsp_csr_matrix_t *M)
     }
 
     return RVSP_SUCCESS;
+}
+
+typedef struct
+{
+    const void *ptr;
+    size_t bytes;
+} rvsp_buf_range_t;
+
+static int ranges_overlap(rvsp_buf_range_t a, rvsp_buf_range_t b)
+{
+    if (a.bytes == 0 || b.bytes == 0)
+    {
+        return 0;
+    }
+
+    const uintptr_t a0 = (uintptr_t)a.ptr;
+    const uintptr_t b0 = (uintptr_t)b.ptr;
+
+    return (a0 < b0) ? (b0 - a0 < a.bytes) : (a0 - b0 < b.bytes);
+}
+
+/* Rejects output/workspace aliasing against inputs or each other.
+ * The symbolic and numeric kernels declare these pointers RVSP_RESTRICT and
+ * mutate C->row_ptr, C->col_idx, C->values, and workspace during execution.
+ * A and B may alias each other (e.g. A * A). */
+static int has_buffer_alias(const rvsp_csr_matrix_t *A,
+                            const rvsp_csr_matrix_t *B,
+                            const rvsp_csr_matrix_t *C,
+                            const void *workspace,
+                            size_t ws_bytes,
+                            int32_t c_nnz)
+{
+    if (C == A || C == B)
+    {
+        return 1;
+    }
+
+    const rvsp_buf_range_t writable[4] = {
+        {C->row_ptr, ((size_t)C->rows + 1) * sizeof(int32_t)},
+        {C->col_idx, (size_t)c_nnz * sizeof(int32_t)},
+        {C->values, (size_t)c_nnz * sizeof(float)},
+        {workspace, ws_bytes},
+    };
+
+    const rvsp_buf_range_t inputs[6] = {
+        {A->row_ptr, ((size_t)A->rows + 1) * sizeof(int32_t)},
+        {A->col_idx, (size_t)A->nnz * sizeof(int32_t)},
+        {A->values, (size_t)A->nnz * sizeof(float)},
+        {B->row_ptr, ((size_t)B->rows + 1) * sizeof(int32_t)},
+        {B->col_idx, (size_t)B->nnz * sizeof(int32_t)},
+        {B->values, (size_t)B->nnz * sizeof(float)},
+    };
+
+    for (size_t i = 0; i < 4; i++)
+    {
+        for (size_t j = i + 1; j < 4; j++)
+        {
+            if (ranges_overlap(writable[i], writable[j]))
+            {
+                return 1;
+            }
+        }
+
+        for (size_t j = 0; j < 6; j++)
+        {
+            if (ranges_overlap(writable[i], inputs[j]))
+            {
+                return 1;
+            }
+        }
+    }
+
+    return 0;
 }
 
 rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
@@ -308,6 +382,12 @@ rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
     }
 
     if (C->nnz < descr->c_nnz)
+    {
+        return RVSP_ERROR_INVALID_ARGUMENT;
+    }
+
+    if (has_buffer_alias(A, B, C, workspace, descr->workspace_bytes,
+                         descr->c_nnz))
     {
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
