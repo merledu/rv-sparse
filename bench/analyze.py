@@ -360,24 +360,28 @@ def add_speedups(
 
         same_key = (label, build, dtype)
         matrix_key = (label, dtype)
+        # Keep a failed default in the sweep so a tuned build cannot
+        # silently replace it as the denominator.
+        median = None if entry["status"] == "FAIL" else entry["time_median"]
 
         if (
             same_key not in same_build_base_time
             or cflags == NO_CFLAGS
         ):
-            same_build_base_time[same_key] = entry["time_median"]
+            same_build_base_time[same_key] = median
 
         if (
             matrix_key not in base_time
             or cflags == NO_CFLAGS
         ):
-            base_time[matrix_key] = entry["time_median"]
+            base_time[matrix_key] = median
             base_times[matrix_key] = entry["_times"]
 
     missing = set()
 
     for key, entry in summary.items():
         label, build, _, _, dtype = key
+        failed = entry["status"] == "FAIL"
 
         same_base = same_build_base_time.get(
             (label, build, dtype)
@@ -385,15 +389,17 @@ def add_speedups(
 
         entry["speedup_same_build"] = (
             same_base / entry["time_median"]
-            if same_base and entry["time_median"] > 0
+            if not failed and same_base and entry["time_median"] > 0
             else float("nan")
         )
 
         matrix_key = (label, dtype)
         base_median = base_time.get(matrix_key)
 
-        if base_median is None:
+        if matrix_key not in base_time:
             missing.add(matrix_key)
+
+        if failed or base_median is None:
             entry["speedup"] = float("nan")
             entry["speedup_lo"] = float("nan")
             entry["speedup_hi"] = float("nan")

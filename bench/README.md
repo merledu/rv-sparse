@@ -90,6 +90,9 @@ raw file unless you are deliberately separating a second toolchain.
 `analyze.py` groups by matrix, build, cflags, kernel, and dtype, and reports
 median, spread, GOP/s, and a speedup with a bootstrap 95% confidence interval. A
 config whose interval includes 1.0 is flagged not significant.
+If any run fails validation (`correct=0`), the summary keeps the timings and
+marks the config `FAIL`, but leaves speedups and confidence intervals blank.
+That also applies to comparisons against a failed baseline.
 
 The speedup denominator is the `baseline` arm for the same matrix. Every arm
 builds at `rv64gcv`, so the baseline is not a different ISA, it is the same
