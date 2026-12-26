@@ -49,7 +49,7 @@ ifeq ($(TARGET_ARCH), riscv)
     # AR := riscv64-linux-gnu-gcc-ar
 
     ARCH_FLAGS := -march=rv64gcv -mabi=lp64d -static
-    EXEC_WRAPPER := qemu-riscv64-static -cpu rv64,v=true
+    EXEC_WRAPPER := $(or $(shell command -v qemu-riscv64-static 2>/dev/null),qemu-riscv64) -cpu max
 
     $(info ---> Target Architecture: RISC-V)
 else
