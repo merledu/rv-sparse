@@ -95,6 +95,10 @@ rvsp_contig_span(
  * Returns the offset to the first run of at least min_run consecutive indices
  * and writes its length to run_out. If none is found within the scan-ahead
  * cap, returns the scanned length with run_out 0.
+ *
+ * Canonical CSR column indices are strictly ascending within each row, so
+ * idx[i .. i + min_run - 1] is consecutive iff
+ * idx[i + min_run - 1] - idx[i] == min_run - 1.
  */
 static inline int32_t
 rvsp_next_contig_run(
@@ -110,36 +114,34 @@ rvsp_next_contig_run(
         return 0;
     }
 
+    if (n < min_run)
+    {
+        return n;
+    }
+
     const int32_t limit =
         rvsp_min_i32(n, RVSP_CONTIG_SCAN_AHEAD);
 
-    if (limit < min_run)
-    {
-        return limit;
-    }
+    const int32_t max_start =
+        rvsp_min_i32(limit - 1, n - min_run);
 
-    for (int32_t i = 0; i + min_run <= limit; i++)
+    for (int32_t i = 0; i <= max_start; i++)
     {
-        if (idx[i + 1] != idx[i] + 1)
+        if (idx[i + min_run - 1] - idx[i] != min_run - 1)
         {
             continue;
         }
 
-        int32_t run = 2;
+        int32_t run = min_run;
 
         while (i + run < n &&
-               idx[i + run] == idx[i] + run)
+               idx[i + run] - idx[i] == run)
         {
             run++;
         }
 
-        if (run >= min_run)
-        {
-            *run_out = run;
-            return i;
-        }
-
-        i += run - 1;
+        *run_out = run;
+        return i;
     }
 
     return limit;
@@ -178,7 +180,6 @@ rvsp_accum_row(
                 acc);
 
             p += offset;
-            continue;
         }
 
         if (run >= RVSP_CONTIG_MIN)
@@ -194,14 +195,17 @@ rvsp_accum_row(
             continue;
         }
 
-        rvsp_scalar_span(
-            a_val,
-            remaining,
-            &b_col_idx[p],
-            &b_values[p],
-            acc);
+        if (offset == 0)
+        {
+            rvsp_scalar_span(
+                a_val,
+                remaining,
+                &b_col_idx[p],
+                &b_values[p],
+                acc);
 
-        p += remaining;
+            p += remaining;
+        }
     }
 }
 
