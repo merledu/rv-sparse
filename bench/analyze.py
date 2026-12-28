@@ -5,14 +5,10 @@ Reads the raw per-run CSV and produces per-(matrix, build, cflags, kernel,
 dtype) summaries, including timing statistics, GOP/s, speedup against a
 consistent baseline, and a bootstrap 95% CI.
 
-The default speedup denominator is the `arm=baseline` build of the same
-dtype and matrix. This is intentionally cross-build: the autovec arm uses
-the same scalar source as the baseline, but is compiled with the V extension
-available. Comparing it against the gc baseline isolates compiler
-autovectorization instead of comparing the build against itself.
-
-cflags are part of the group identity because the tunables are compile-time
-macros. The denominator is always the default-cflags baseline.
+The default denominator is the baseline arm for the same matrix and dtype.
+When --baseline names a kernel shared by the baseline and autovec arms,
+prefer the baseline arm. For tunable sweeps within an arm, prefer the
+default flags.
 
 Usage:
     python3 bench/analyze.py bench/results/spgemm_raw.csv
@@ -317,17 +313,22 @@ def summarize(rows):
 def _is_baseline(
     key,
     entry,
+    tagged,
     base_build,
     baseline_kernel=None,
     baseline_build=None,
 ):
     """Check whether a summary entry supplies the speedup denominator."""
-    _, build, _, kernel, _ = key
+    label, build, _, kernel, dtype = key
 
     if baseline_kernel is not None:
         return (
             kernel == baseline_kernel
             and build == (baseline_build or base_build)
+            and (
+                entry["arm"] == BASELINE_ARM
+                or (label, build, kernel, dtype) not in tagged
+            )
         )
 
     return entry["arm"] == BASELINE_ARM
@@ -344,6 +345,14 @@ def add_speedups(
     base_times = {}
     same_build_base_time = {}
 
+    # The scalar baseline and autovec share a kernel and build. The baseline
+    # uses explicit flags to disable vectorization, while autovec uses "-".
+    tagged = {
+        (label, build, kernel, dtype)
+        for (label, build, _, kernel, dtype), entry in summary.items()
+        if entry["arm"] == BASELINE_ARM
+    }
+
     # If a baseline appears in a tunable sweep, always prefer the default
     # cflags variant so the denominator remains fixed.
     for key, entry in sorted(summary.items()):
@@ -352,6 +361,7 @@ def add_speedups(
         if not _is_baseline(
             key,
             entry,
+            tagged,
             base_build,
             baseline_kernel,
             baseline_build,
@@ -410,6 +420,7 @@ def add_speedups(
             _is_baseline(
                 key,
                 entry,
+                tagged,
                 base_build,
                 baseline_kernel,
                 baseline_build,
