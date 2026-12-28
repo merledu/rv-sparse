@@ -58,7 +58,7 @@ static double norm_box_muller(double mean, double stdev, int seed_bm) {
   double x;
   double norm_rv;
 
-  unsigned int mystate = seed_bm * 10;
+  unsigned int mystate = seed_bm * 0x9e3779b9u; // spread small seeds
   if (mystate == 0)
     mystate = 0x9e3779b9;
 
@@ -69,10 +69,6 @@ static double norm_box_muller(double mean, double stdev, int seed_bm) {
   }
 
   r = sqrt(-2.0 * log(u));
-
-  mystate = floor(mean) * seed_bm;
-  if (mystate == 0)
-    mystate = 0x9e3779b9;
 
   theta = 0.0;
   while (theta == 0.0) {
@@ -93,7 +89,7 @@ static int rand_count(double avg, double std, int min, int max, int curr_seed,
     curr_degree = (int)round(norm_box_muller(avg, std, curr_seed));
   } else {
     double avg_log_norm = log(avg * avg / sqrt(avg * avg + std * std));
-    double std_log_norm = sqrt(log(1 + std * std / avg * avg));
+    double std_log_norm = sqrt(log(1 + std * std / (avg * avg)));
 
     curr_degree =
         (int)round(exp(norm_box_muller(avg_log_norm, std_log_norm, curr_seed)));
