@@ -212,7 +212,7 @@ static void distribute_sym_case1(double avg, double std, int min, int max,
 
   if (is_r_odd) {
     USHI *is_nz_ind = (USHI *)safe_malloc(id_first * sizeof(USHI));
-    int j = r2 + 1;
+    int j = r2;
 
     int curr_seed = random_seed * (j + seed_mult);
     int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -230,7 +230,6 @@ static void distribute_sym_case1(double avg, double std, int min, int max,
     }
 
     indices[j] = (int *)safe_calloc(curr_degree, sizeof(int));
-    indices[r1 - j] = (int *)safe_calloc(curr_degree, sizeof(int));
 
     curr_degree = 0;
     for (int k = j - low_bandwidth; k < j; k++) {
@@ -341,7 +340,7 @@ static void distribute_sym_case2(double avg, double std, int min, int max,
 
   if (is_r_odd) {
     USHI *is_nz_ind = (USHI *)safe_malloc(id_first * sizeof(USHI));
-    int j = r2 + 1;
+    int j = r2;
     int curr_seed = random_seed * (j + seed_mult);
     int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
 
@@ -355,7 +354,6 @@ static void distribute_sym_case2(double avg, double std, int min, int max,
     }
 
     indices[j] = (int *)safe_calloc(curr_degree, sizeof(int));
-    indices[r1 - j] = (int *)safe_calloc(curr_degree, sizeof(int));
 
     curr_degree = 0;
     for (int k = 0; k < j; k++) {
