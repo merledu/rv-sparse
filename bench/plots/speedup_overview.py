@@ -37,53 +37,57 @@ with open(CSV) as fh:
     for r in csv.DictReader(fh):
         rows.append(r)
 
+strategies = [
+    ("rvv_f32", "indexed", "#1f4e79"),
+    ("contig_f32", "contiguous-run", "#8c1d1d"),
+    ("adaptive_f32", "adaptive", "#c98a3a"),
+]
 op_mean = {}
+values = {kernel: {} for kernel, _, _ in strategies}
 for r in rows:
-    v = fnum(r["op_mean"])
-    if v is not None:
-        op_mean[r["matrix"]] = v
+    kernel = r["kernel"]
+    if kernel not in values or r["status"] != "ok":
+        continue
+    op = fnum(r["op_mean"])
+    speedup = fnum(r["speedup_vs_baseline"])
+    if op is None or speedup is None or not np.isfinite([op, speedup]).all():
+        continue
+    op_mean[r["matrix"]] = op
+    values[kernel][r["matrix"]] = speedup
 
-def get(kern):
-    d = {}
-    for r in rows:
-        if r["kernel"] == kern:
-            s = fnum(r["speedup_vs_baseline"])
-            if s is not None:
-                d[r["matrix"]] = s
-    return d
+# A filtered sweep may include only one of the three strategies.
+available = [(values[k], label, color) for k, label, color in strategies if values[k]]
+if not available:
+    print("Skipping speedup overview: no validated RVV speedups in the summary.")
+    sys.exit(0)
 
-indexed = get("rvv_f32")
-contig = get("contig_f32")
-adaptive = get("adaptive_f32")
-
-mats = sorted(op_mean.keys(), key=lambda m: op_mean[m])
+mats = sorted(op_mean, key=op_mean.get)
 x = np.arange(len(mats))
 w = 0.26
 
-def series(d): return [d.get(m, np.nan) for m in mats]
-
 fig, ax = plt.subplots(figsize=(7.0, 3.0))
 ax.axhline(1.0, color="#999999", linestyle="--", linewidth=0.8, zorder=1)
-ax.bar(x - w, series(indexed), w, color="#1f4e79", label="indexed", zorder=2)
-ax.bar(x,     series(contig),   w, color="#8c1d1d", label="contiguous-run", zorder=2)
-ax.bar(x + w, series(adaptive), w, color="#c98a3a", label="adaptive", zorder=2)
+for i, (data, label, color) in enumerate(available):
+    offset = (i - (len(available) - 1) / 2) * w
+    ax.bar(x + offset, [data.get(m, np.nan) for m in mats], w,
+           color=color, label=label, zorder=2)
 
 ax.set_ylabel("Speedup over scalar")
 ax.set_xticks(x)
 ax.set_xticklabels(mats, rotation=55, ha="right")
-ax.set_ylim(0.80, 1.05)
+ax.set_ylim(bottom=0)
 ax.set_xlim(-0.6, len(mats) - 0.4)
 ax.grid(True, axis="y", linestyle=":", linewidth=0.4, alpha=0.6)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
-ax.legend(frameon=False, ncol=3, loc="lower center",
+ax.legend(frameon=False, ncol=len(available), loc="lower center",
           bbox_to_anchor=(0.5, 1.01), handlelength=1.3, columnspacing=1.4)
 
 fig.tight_layout(pad=0.3)
 fig.savefig(os.path.join(OUT, "speedup_overview.pdf"), bbox_inches="tight")
 fig.savefig(os.path.join(OUT, "speedup_overview.png"), bbox_inches="tight", dpi=200)
 
-for name, d in [("indexed", indexed), ("contiguous-run", contig), ("adaptive", adaptive)]:
+for d, name, _ in available:
     vals = list(d.values())
     print(f"{name}: mean={np.mean(vals):.3f} min={min(vals):.3f} max={max(vals):.3f} n={len(vals)}")
 print(f"wrote {OUT}/speedup_overview.pdf and .png")
