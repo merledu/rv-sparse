@@ -141,7 +141,7 @@ static rvsp_status_t check_operand(const rvsp_csr_matrix_t *M)
         return RVSP_ERROR_NULL_POINTER;
     }
 
-    if (M->row_ptr == NULL || M->col_idx == NULL || M->values == NULL)
+    if (M->row_ptr == NULL || (M->nnz > 0 && (!M->col_idx || !M->values)))
     {
         return RVSP_ERROR_NULL_POINTER;
     }
@@ -154,6 +154,11 @@ static rvsp_status_t check_operand(const rvsp_csr_matrix_t *M)
     if (M->rows <= 0 || M->cols <= 0 || M->nnz < 0)
     {
         return RVSP_ERROR_INVALID_ARGUMENT;
+    }
+
+    if (M->nnz == 0)
+    {
+        return rvsp_csr_validate(M);
     }
 
     return RVSP_SUCCESS;
@@ -292,7 +297,7 @@ rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
-    if (C->row_ptr == NULL || C->col_idx == NULL || C->values == NULL)
+    if (C->row_ptr == NULL || (descr->c_nnz > 0 && (!C->col_idx || !C->values)))
     {
         return RVSP_ERROR_NULL_POINTER;
     }
@@ -324,6 +329,13 @@ rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
 
     memcpy(C->row_ptr, descr->c_row_ptr,
            ((size_t)descr->a_rows + 1) * sizeof(int32_t));
+
+    if (descr->c_nnz == 0)
+    {
+        C->nnz = 0;
+        C->format = RVSP_FORMAT_CSR;
+        return RVSP_SUCCESS;
+    }
 
     /* Skip the fill when this same output buffer already holds the structure.
      * The caller signals a replaced buffer via rvsp_spgemm_invalidate_structure. */

@@ -39,6 +39,10 @@ void RVSP_NUMERIC_FN(
             const float a_val = a_values[ap];
             const int32_t b_start = b_row_ptr[k];
             const int32_t b_end = b_row_ptr[k + 1];
+            if (b_start == b_end)
+            {
+                continue;
+            }
 
             rvsp_accum_row(
                 a_val,
@@ -81,10 +85,7 @@ rvsp_status_t RVSP_KERNEL_NAME(
     int32_t *c_nnz_out,
     int64_t *op_counts_out)
 {
-    (void)a_cols;
-
-    if (a_row_ptr == NULL || a_col_idx == NULL || a_values == NULL ||
-        b_row_ptr == NULL || b_col_idx == NULL || b_values == NULL ||
+    if (a_row_ptr == NULL || b_row_ptr == NULL ||
         c_row_ptr_out == NULL || c_col_idx_out == NULL ||
         c_values_out == NULL || c_nnz_out == NULL || workspace == NULL)
     {
@@ -94,6 +95,12 @@ rvsp_status_t RVSP_KERNEL_NAME(
     if (a_rows <= 0 || a_cols <= 0 || b_cols <= 0)
     {
         return RVSP_ERROR_INVALID_ARGUMENT;
+    }
+
+    if ((a_row_ptr[a_rows] && (!a_col_idx || !a_values)) ||
+        (b_row_ptr[a_cols] && (!b_col_idx || !b_values)))
+    {
+        return RVSP_ERROR_NULL_POINTER;
     }
 
     if (workspace_bytes < rvsp_ws_bytes(b_cols))
@@ -142,15 +149,17 @@ rvsp_status_t RVSP_KERNEL_NAME(
         return status;
     }
 
-    /* malloc(0) is implementation-defined, so floor the allocation at 1. */
-    const size_t alloc_nnz =
-        total_nnz > 0 ? (size_t)total_nnz : 1;
+    if (total_nnz == 0)
+    {
+        *c_row_ptr_out = c_row_ptr;
+        return RVSP_SUCCESS;
+    }
 
     int32_t *c_col_idx =
-        (int32_t *)malloc(alloc_nnz * sizeof(int32_t));
+        (int32_t *)malloc((size_t)total_nnz * sizeof(int32_t));
 
     float *c_values =
-        (float *)malloc(alloc_nnz * sizeof(float));
+        (float *)malloc((size_t)total_nnz * sizeof(float));
 
     if (c_col_idx == NULL || c_values == NULL)
     {
