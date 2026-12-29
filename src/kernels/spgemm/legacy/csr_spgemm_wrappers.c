@@ -12,8 +12,38 @@
  */
 
 #include <stddef.h>
+#include <stdlib.h>
 #include "rv_sparse.h"
 #include "csr_spgemm_kernels.h"
+
+/* Legacy raw kernels require data pointers even when there is nothing to multiply. */
+static rvsp_status_t empty_product(const rvsp_csr_matrix_t *A,
+                                   const rvsp_csr_matrix_t *B,
+                                   rvsp_csr_matrix_t *C,
+                                   rvsp_dtype_t dtype)
+{
+    rvsp_status_t status = rvsp_csr_validate(A);
+    if (status != RVSP_SUCCESS)
+    {
+        return status;
+    }
+    status = rvsp_csr_validate(B);
+    if (status != RVSP_SUCCESS)
+    {
+        return status;
+    }
+
+    int32_t *rows = calloc((size_t)A->rows + 1, sizeof(int32_t));
+    if (!rows)
+    {
+        return RVSP_ERROR_ALLOCATION_FAILED;
+    }
+    *C = (rvsp_csr_matrix_t){
+        .rows = A->rows, .cols = B->cols, .row_ptr = rows,
+        .dtype = dtype, .format = RVSP_FORMAT_CSR, .owns_data = 1
+    };
+    return RVSP_SUCCESS;
+}
 
 // wrapper int8 kernel
 rvsp_status_t rvsp_spgemm_csr_scalar_i8(
@@ -28,6 +58,21 @@ rvsp_status_t rvsp_spgemm_csr_scalar_i8(
         return RVSP_ERROR_NULL_POINTER;
     }
 
+    if (A->dtype != RVSP_DTYPE_INT8 || B->dtype != RVSP_DTYPE_INT8)
+    {
+        return RVSP_ERROR_UNSUPPORTED_DTYPE;
+    }
+
+    if (A->cols != B->rows)
+    {
+        return RVSP_ERROR_INVALID_ARGUMENT;
+    }
+
+    if (!A->nnz || !B->nnz)
+    {
+        return empty_product(A, B, C, RVSP_DTYPE_INT32);
+    }
+
     status = rvsp_csr_validate(A);
     if (status != RVSP_SUCCESS)
     {
@@ -38,16 +83,6 @@ rvsp_status_t rvsp_spgemm_csr_scalar_i8(
     if (status != RVSP_SUCCESS)
     {
         return status;
-    }
-
-    if (A->dtype != RVSP_DTYPE_INT8 || B->dtype != RVSP_DTYPE_INT8)
-    {
-        return RVSP_ERROR_UNSUPPORTED_DTYPE;
-    }
-
-    if (A->cols != B->rows)
-    {
-        return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
     int32_t *c_row_ptr = NULL;
@@ -252,6 +287,11 @@ rvsp_status_t rvsp_spgemm_csr_rvv_i8_indexed_marked(const rvsp_csr_matrix_t *A,
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
+    if (!A->nnz || !B->nnz)
+    {
+        return empty_product(A, B, C, RVSP_DTYPE_INT32);
+    }
+
     int32_t *c_row_ptr = NULL;
     int32_t *c_col_idx = NULL;
     int32_t *c_values = NULL;
@@ -369,6 +409,11 @@ rvsp_status_t rvsp_spgemm_csr_scalar_f64(
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
+    if (!A->nnz || !B->nnz)
+    {
+        return empty_product(A, B, C, RVSP_DTYPE_FP64);
+    }
+
     int32_t *c_row_ptr = NULL;
     int32_t *c_col_idx = NULL;
     double *c_values = NULL;
@@ -425,6 +470,11 @@ rvsp_status_t rvsp_spgemm_csr_rvv_f64_indexed_marked(
     if (A->cols != B->rows)
     {
         return RVSP_ERROR_INVALID_ARGUMENT;
+    }
+
+    if (!A->nnz || !B->nnz)
+    {
+        return empty_product(A, B, C, RVSP_DTYPE_FP64);
     }
 
     int32_t *c_row_ptr = NULL;

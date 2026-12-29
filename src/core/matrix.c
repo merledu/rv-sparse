@@ -25,7 +25,7 @@ rvsp_status_t rvsp_csr_create(
     void *values,
     rvsp_dtype_t dtype)
 {
-    if (!A || !row_ptr || !col_idx || !values)
+    if (!A || !row_ptr || (nnz > 0 && (!col_idx || !values)))
     {
         return RVSP_ERROR_NULL_POINTER;
     }
@@ -50,7 +50,7 @@ rvsp_status_t rvsp_csr_create(
 
 rvsp_status_t rvsp_csr_validate(const rvsp_csr_matrix_t *A)
 {
-    if (!A || !A->row_ptr || !A->col_idx || !A->values)
+    if (!A || !A->row_ptr || (A->nnz > 0 && (!A->col_idx || !A->values)))
     {
         return RVSP_ERROR_NULL_POINTER;
     }

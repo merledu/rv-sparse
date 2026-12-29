@@ -32,6 +32,7 @@ extern "C"
      * CSR matrix lifecycle.
      *
      * rvsp_csr_create() does not take ownership of user-provided arrays.
+     * row_ptr is always required. col_idx and values may be NULL when nnz is zero.
      * rvsp_spgemm_csr() may allocate output arrays for C.
      * rvsp_csr_destroy() frees internal arrays only when owns_data is set.
      */
@@ -113,7 +114,8 @@ extern "C"
     /*
     * Computes C = A * B using the structure produced by work_estimation().
     *
-    * C must provide storage for its row pointers, column indices and values.
+    * C must provide row pointers. Column indices and values are required only
+    * when work_estimation() reports a nonzero output count.
     * workspace must provide at least workspace_bytes bytes.
     *
     * Repeated calls with the same input structure reuse the analyzed structure.

@@ -78,17 +78,13 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
         return status;
     }
 
-    const size_t alloc_nnz = c_nnz > 0 ? (size_t)c_nnz : 1;
-
     int32_t *c_row_ptr =
         (int32_t *)malloc(((size_t)A->rows + 1) * sizeof(int32_t));
-    int32_t *c_col_idx =
-        (int32_t *)malloc(alloc_nnz * sizeof(int32_t));
-    float *c_values =
-        (float *)malloc(alloc_nnz * sizeof(float));
+    int32_t *c_col_idx = c_nnz ? malloc((size_t)c_nnz * sizeof(int32_t)) : NULL;
+    float *c_values = c_nnz ? malloc((size_t)c_nnz * sizeof(float)) : NULL;
     void *workspace = malloc(workspace_bytes);
 
-    if (!c_row_ptr || !c_col_idx || !c_values || !workspace)
+    if (!c_row_ptr || !workspace || (c_nnz && (!c_col_idx || !c_values)))
     {
         free(c_row_ptr);
         free(c_col_idx);
