@@ -60,6 +60,12 @@ rvsp_status_t rvsp_csr_validate(const rvsp_csr_matrix_t *A)
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
+    if (A->dtype < RVSP_DTYPE_INT8 ||
+        A->dtype > RVSP_DTYPE_FP64)
+    {
+        return RVSP_ERROR_INVALID_ARGUMENT;
+    }
+
     if (A->row_ptr[0] != 0)
     {
         return RVSP_ERROR_INVALID_CSR;

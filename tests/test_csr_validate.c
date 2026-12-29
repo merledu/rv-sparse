@@ -112,6 +112,22 @@ int main(void)
 
     check(rvsp_csr_validate(&A), RVSP_ERROR_INVALID_CSR,
           "out-of-range column index");
+    A.dtype = (rvsp_dtype_t)999;
+
+    check(rvsp_csr_validate(&A), RVSP_ERROR_INVALID_ARGUMENT,
+          "invalid dtype");
+
+    int32_t create_rp[] = {0, 1};
+    int32_t create_ci[] = {0};
+    float create_values[] = {1.0f};
+
+    rvsp_csr_matrix_t created;
+
+    check(rvsp_csr_create(&created, 1, 1, 1,
+                          create_rp, create_ci, create_values,
+                          (rvsp_dtype_t)999),
+          RVSP_ERROR_INVALID_ARGUMENT,
+          "create with invalid dtype");
 
     printf("\ntest_csr_validate: %s (%d checks, %d failed)\n",
            failures ? "FAIL" : "PASS", checks, failures);
