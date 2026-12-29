@@ -42,8 +42,12 @@ for r in rows:
     if r["kernel"] == "rvv_f32" and r["status"] == "ok":
         op = fnum(r["op_mean"])
         s = fnum(r["speedup_vs_baseline"])
-        if op is not None and s is not None:
+        if op is not None and op > 0 and s is not None and np.isfinite([op, s]).all():
             pts.append((op, s))
+
+if not pts:
+    print("Skipping speedup vs Op: no validated rvv_f32 speedups with positive Op.")
+    sys.exit(0)
 
 pts.sort()
 op = np.array([p[0] for p in pts])
@@ -56,7 +60,6 @@ ax.scatter(op, spd, s=20, color="#1f4e79", edgecolor="white", linewidth=0.4, zor
 ax.set_xscale("log")
 ax.set_xlabel(r"Mean intermediate products per row ($\overline{Op}$)")
 ax.set_ylabel("Speedup over scalar")
-ax.set_ylim(0.85, 1.05)
 ax.grid(True, linestyle=":", linewidth=0.4, alpha=0.6)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
