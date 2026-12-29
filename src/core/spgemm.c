@@ -170,8 +170,8 @@ rvsp_status_t rvsp_spgemm_csr(const rvsp_csr_matrix_t *A,
      * only available when the binary was compiled with the V extension.
      */
     if (backend == RVSP_BACKEND_RVV_INTRINSICS &&
-        A->dtype == RVSP_DTYPE_FP32 &&
-        B->dtype == RVSP_DTYPE_FP32)
+        input_dtype == RVSP_DTYPE_FP32 &&
+        output_dtype == RVSP_DTYPE_FP32)
     {
         return spgemm_csr_v2_oneshot(A, B, C, RVSP_SPGEMM_ALGO_RVV);
     }
@@ -194,15 +194,15 @@ rvsp_status_t rvsp_spgemm_csr(const rvsp_csr_matrix_t *A,
     }
 
     if (backend == RVSP_BACKEND_RVV_INTRINSICS &&
-        A->dtype == RVSP_DTYPE_INT8 &&
-        B->dtype == RVSP_DTYPE_INT8)
+        input_dtype == RVSP_DTYPE_INT8 &&
+        output_dtype == RVSP_DTYPE_INT32)
     {
         return rvsp_spgemm_csr_rvv_i8_indexed_marked(A, B, C);
     }
 
     if (backend == RVSP_BACKEND_RVV_INTRINSICS &&
-        A->dtype == RVSP_DTYPE_FP64 &&
-        B->dtype == RVSP_DTYPE_FP64)
+        input_dtype == RVSP_DTYPE_FP64 &&
+        output_dtype == RVSP_DTYPE_FP64)
     {
         return rvsp_spgemm_csr_rvv_f64_indexed_marked(A, B, C);
     }
