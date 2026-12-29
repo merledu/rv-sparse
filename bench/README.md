@@ -54,6 +54,12 @@ the kernels being scored against it have to be in the same raw CSV.
 
 ## Narrowing the run
 
+To run one square matrix, set `ONLY_MTX` to its name without the extension.
+For example, `ONLY_MTX=bcsstk01 bash bench/run_bench.sh --check-matrices`
+checks just that matrix, even if it is outside the default suite. The runner
+looks for `matrices/bcsstk01.mtx` first, then `matrices/bcsstk01/bcsstk01.mtx`
+as extracted from SuiteSparse. Use the same setting for the benchmark.
+
 The whole table runs by default. To run less:
 
 ```bash

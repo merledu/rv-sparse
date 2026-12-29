@@ -204,6 +204,11 @@ MATRICES=(
     webbase-1M
 )
 
+# Preflight, CSR validation and the sweep must use the same matrix set.
+if [ -n "$ONLY_MTX" ]; then
+    MATRICES=("$ONLY_MTX")
+fi
+
 CSV_HEADER="label,kernel,arm,build,march,cflags,cc_version,dtype,rows,cols,nnz_a,nnz_b,nnz_c,flops,op_mean,op_max,op_var,run,time_s,gops,correct,cycles,instructions"
 CSV_NFIELDS=23
 
@@ -309,9 +314,13 @@ PRESENT_MATRICES=()
 mtx_path() {
     local name="$1"
 
-    [ -f "matrices/$name.mtx" ] || return 1
-
-    echo "matrices/$name.mtx"
+    if [ -f "matrices/$name.mtx" ]; then
+        echo "matrices/$name.mtx"
+    elif [ -f "matrices/$name/$name.mtx" ]; then
+        echo "matrices/$name/$name.mtx"
+    else
+        return 1
+    fi
 }
 
 preflight() {
@@ -472,6 +481,9 @@ You are most likely cross-compiling: build on the target, or use an emulator."
     done
 
     if [ "${#PRESENT_MATRICES[@]}" -eq 0 ]; then
+        if [ -n "$ONLY_MTX" ]; then
+            die "ONLY_MTX=$ONLY_MTX but no matching .mtx file was found under matrices/."
+        fi
         die "no .mtx files found under matrices/.
 
 Fetch them first:
@@ -1414,16 +1426,7 @@ echo ">> experiment order per matrix: $(
 
 echo ">> matrix sweep (C = A*A)"
 
-if [ -n "$ONLY_MTX" ]; then
-    MATRIX_LIST=("$ONLY_MTX")
-
-    mtx_path "$ONLY_MTX" >/dev/null ||
-        die "ONLY_MTX=$ONLY_MTX but matrices/$ONLY_MTX.mtx does not exist"
-else
-    MATRIX_LIST=("${PRESENT_MATRICES[@]}")
-fi
-
-for name in "${MATRIX_LIST[@]}"; do
+for name in "${PRESENT_MATRICES[@]}"; do
     mtx="$(mtx_path "$name")"
 
     mapfile -t ORDER < <(experiment_order)
