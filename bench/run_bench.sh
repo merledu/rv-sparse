@@ -698,13 +698,27 @@ arms:    $VALID_ARMS"
     fi
 
     local i
+    local baseline_idx=-1
+    local baseline_selected=0
 
     for ((i = 0; i < ${#POOL_ARM[@]}; i++)); do
+        # An arm filter can select autovec without selecting the baseline
+        # even though both use the same kernel name.
+        if [ "$baseline_idx" -lt 0 ] &&
+           [ "${POOL_KERNEL[i]}" = "$BASELINE_KERNEL" ] &&
+           [ "${POOL_ARM[i]}" = "baseline" ]; then
+            baseline_idx="$i"
+        fi
+
         if [ -n "$KERNEL_FILTER" ]; then
             if ! in_list "${POOL_KERNEL[i]}" "${want_kernels[*]}" &&
                ! in_list "${POOL_ARM[i]}" "${want_kernels[*]}"; then
                 continue
             fi
+        fi
+
+        if [ "$i" -eq "$baseline_idx" ]; then
+            baseline_selected=1
         fi
 
         EXP_ARM+=("${POOL_ARM[i]}")
@@ -719,21 +733,14 @@ arms:    $VALID_ARMS"
 
     # Filtered batches must contain the requested baseline so speedups can be
     # computed without requiring a second benchmark invocation.
-    if [ -n "$KERNEL_FILTER" ] &&
-       ! in_list "$BASELINE_KERNEL" "${EXP_KERNEL[*]}"; then
+    # An alternate --baseline kernel may have no dedicated baseline arm.
+    if [ "$baseline_idx" -lt 0 ] && in_list "$BASELINE_KERNEL" "${EXP_KERNEL[*]}"; then
+        baseline_selected=1
+    fi
+
+    if [ -n "$KERNEL_FILTER" ] && [ "$baseline_selected" -eq 0 ]; then
 
         local -a add=()
-        local baseline_idx=-1
-
-        for ((i = 0; i < ${#POOL_ARM[@]}; i++)); do
-            [ "${POOL_KERNEL[i]}" = "$BASELINE_KERNEL" ] || continue
-
-            if [ "${POOL_ARM[i]}" = "baseline" ]; then
-                baseline_idx="$i"
-                break
-            fi
-        done
-
         if [ "$baseline_idx" -ge 0 ]; then
             add=("$baseline_idx")
         else
