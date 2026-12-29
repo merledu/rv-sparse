@@ -3,7 +3,7 @@
 # Driver for the rv-sparse SpGEMM benchmarks.
 #
 # Runs one config at a time on one pinned core, validates every result, and
-# writes self-describing rows to an append-only CSV.
+# writes self-describing rows to a resumable CSV.
 #
 # bench/experiments.tsv is the single source of truth for which experiments
 # run. This script handles build, measurement, validation, resume, and
@@ -1087,7 +1087,7 @@ else
 
     if [ "${stale_groups:-0}" -gt 0 ]; then
         echo ">> NOTE: $stale_groups existing group(s) do not have exactly RUNS=$RUNS rows."
-        echo "         Those will be purged and re-run."
+        echo "         Selected groups will be replaced after a successful re-run."
     fi
 fi
 
@@ -1124,25 +1124,6 @@ echo ">> environment appended to $OUT_DIR/env_log.txt"
 # otherwise identical kernels compiled into different binaries.
 # ============================================================================
 
-atomic_append_csv() {
-    local rows_file="$1"
-
-    [ -s "$rows_file" ] || return 0
-
-    local tmp
-
-    tmp="$(mktemp "$OUT_DIR/.csv_XXXXXX")" ||
-        die "mktemp failed"
-
-    if cat "$CSV" "$rows_file" > "$tmp" &&
-       mv -f "$tmp" "$CSV"; then
-        :
-    else
-        rm -f "$tmp"
-        die "atomic CSV write failed"
-    fi
-}
-
 config_count() {
     awk -F, \
         -v l="$1" \
@@ -1163,29 +1144,38 @@ config_count() {
     tr -d ' '
 }
 
-purge_config() {
-    local tmp
+# Keep the previous measurements until the replacement is complete. Stage
+# beside the CSV so the final rename stays atomic even with a custom CSV.
+write_config() {
+    local rows_file="$5" have="$6" tmp
 
-    tmp="$(mktemp "$OUT_DIR/.csv_XXXXXX")" ||
+    tmp="$(mktemp "$CSV.XXXXXX")" ||
         die "mktemp failed"
 
-    if awk -F, \
-        -v l="$1" \
-        -v k="$2" \
-        -v b="$3" \
-        -v cf="$4" \
-        -v fl="$F_LABEL" \
-        -v fk="$F_KERNEL" \
-        -v fb="$F_BUILD" \
-        -v fcf="$F_CFLAGS" '
-        NR == 1 ||
-        !($fl == l && $fk == k && $fb == b && $fcf == cf)
-        ' "$CSV" > "$tmp" &&
+    if {
+        if [ "$have" -eq 0 ]; then
+            cat "$CSV"
+        else
+            awk -F, \
+                -v l="$1" \
+                -v k="$2" \
+                -v b="$3" \
+                -v cf="$4" \
+                -v fl="$F_LABEL" \
+                -v fk="$F_KERNEL" \
+                -v fb="$F_BUILD" \
+                -v fcf="$F_CFLAGS" '
+                NR == 1 ||
+                !($fl == l && $fk == k && $fb == b && $fcf == cf)
+            ' "$CSV"
+        fi
+    } > "$tmp" &&
+        cat "$rows_file" >> "$tmp" &&
         mv -f "$tmp" "$CSV"; then
         :
     else
         rm -f "$tmp"
-        die "purge failed for $1/$2/$3/$4"
+        die "atomic CSV write failed for $1/$2/$3/$4"
     fi
 }
 
@@ -1298,8 +1288,7 @@ run_config() {
     fi
 
     if [ "$have" -gt 0 ]; then
-        echo "   $label  $desc ($arm)  [partial: $have/$RUNS present — purging and re-running clean]"
-        purge_config "$label" "$k" "$b" "$cf"
+        echo "   $label  $desc ($arm)  [re-running: $have rows present]"
     else
         echo "   $label  $desc ($arm)"
     fi
@@ -1316,7 +1305,7 @@ run_config() {
         local tmp
         local valid
         local n
-        local rc
+        local rc=0
 
         tmp="$(mktemp "$OUT_DIR/.run_XXXXXX")"
         valid="$(mktemp "$OUT_DIR/.valid_XXXXXX")"
@@ -1351,8 +1340,8 @@ run_config() {
 
         n="$(wc -l < "$valid" | tr -d ' ')"
 
-        if [ "$n" -eq "$RUNS" ]; then
-            atomic_append_csv "$valid"
+        if [ "$rc" -eq 0 ] && [ "$n" -eq "$RUNS" ]; then
+            write_config "$label" "$k" "$b" "$cf" "$valid" "$have"
 
             rm -f "$tmp" "$tmp.err" "$valid"
 
@@ -1479,7 +1468,7 @@ echo ">> done. $CSV has $(( $(wc -l < "$CSV") - 1 )) rows"
 echo ">> configs attempted this run: $ATTEMPTED_COUNT, completed: $COMPLETED_COUNT, failed: ${#FAILED_CONFIGS[@]}"
 
 if [ "${#FAILED_CONFIGS[@]}" -gt 0 ]; then
-    echo ">> FAILED configs (no rows written, will retry next run):"
+    echo ">> FAILED configs (no new rows written, previous rows retained):"
 
     for f in "${FAILED_CONFIGS[@]}"; do
         echo "     $f"
