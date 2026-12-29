@@ -35,7 +35,7 @@ Then summarise:
 python3 bench/analyze.py bench/results/spgemm_raw.csv --csv-out bench/results/summary.csv
 ```
 
-`spgemm_raw.csv` holds one row per timed run and is only ever appended to.
+`spgemm_raw.csv` holds one row per timed run for each config.
 `summary.csv` holds one row per config, with medians and confidence intervals.
 
 Optionally plot it. Both scripts read the summary and need matplotlib.
@@ -73,7 +73,9 @@ bash bench/run_bench.sh --dtype f32 --runs 30
 | `--experiments PATH` | alternate experiment table |
 
 Runs resume safely. A config counts as done only at exactly `RUNS` rows, and a
-partial group is rerun rather than topped up, so interrupting a sweep is fine.
+partial group is rerun in full. On a rerun (including `FORCE=1`), the previous
+rows stay in the CSV until the replacement succeeds. If a forced rerun fails,
+use `FORCE=1` again to retry a previously complete config.
 
 Narrowing is safe to combine with a full sweep. Every run appends to the same
 raw CSV, `--kernels` only chooses which configs execute, and a filter that
