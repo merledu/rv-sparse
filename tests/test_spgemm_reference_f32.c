@@ -49,6 +49,7 @@ static const struct
     {RVSP_SPGEMM_ALGO_HASH, "hash"},
     {RVSP_SPGEMM_ALGO_HEAP, "heap"},
     {RVSP_SPGEMM_ALGO_ROW_AUTO, "row-auto"},
+    {RVSP_SPGEMM_ALGO_HASH_MIX, "hash-mix"},
 };
 
 static void describe(const rvsp_fx_csr_t *m, rvsp_csr_matrix_t *out)

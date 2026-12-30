@@ -16,7 +16,7 @@ typedef struct { const char *name; int id; } algorithm;
 static const algorithm algorithms[] = {
     {"scalar", 0}, {"rvv", 1}, {"contig", 2}, {"adaptive", 3},
     {"vla-m1", 4}, {"vla-m2", 5}, {"vla-m4", 6}, {"hash", 7},
-    {"heap", 8}, {"auto", 9}, {"row-auto", 11}
+    {"heap", 8}, {"auto", 9}, {"row-auto", 11}, {"hash-mix", 12}
 };
 typedef struct { rvsp_spgemm_descr_t descr; rvsp_csr_matrix_t c;
     void *workspace; size_t bytes; double analysis_s; int values_only; } plan;

@@ -39,6 +39,20 @@ Only touched slots are cleared between rows. All values are drained before
 deleting keys, so deletion cannot break lookup chains. No allocation or sort
 occurs during numeric execution. B can have INT32_MAX columns with tiny output.
 
+## Mixed hash experiment (ID 12)
+
+The separate mixed hash variant (ID 12, `scalar_hash_mix_f32`) keeps ID 7 intact
+and avalanches high column bits into low bucket bits before linear probing.
+The original multiply-and-mask hash maps all columns divisible by a table's
+power-of-two capacity to one bucket; regular strides can therefore create long
+probe chains even at half load. Two unsigned 32-bit mixing multiplies and xor
+shifts trade extra integer work for less low-bit correlation. Memory, expected
+and worst-case complexity, arithmetic order and clearing rules match ID 7.
+This is scalar FP32, shares the checked hash workspace contract and sorted
+symbolic plan, and remains an explicit research override (`hash-mix` in the
+benchmark). It is not substituted for an existing kernel or enabled in AUTO.
+Compare both regular and adversarial inputs; random-case overhead can regress.
+
 ## Numeric heap merge (ID 8)
 
 This kernel seeds one iterator for each nonempty B row referenced by an A row,

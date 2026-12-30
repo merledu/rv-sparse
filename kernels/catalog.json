@@ -29,6 +29,13 @@
       "isa": "scalar",
       "name": "scalar_row_auto_f32"
     },
+    "12": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_HASH_MIX",
+      "executor": "NULL,rvsp_hash_mix_numeric_f32",
+      "isa": "scalar",
+      "name": "scalar_hash_mix_f32"
+    },
     "2": {
       "dtype": "RVSP_DTYPE_FP32",
       "enum": "RVSP_SPGEMM_ALGO_CONTIG",
@@ -98,6 +105,7 @@
     "src/kernels/spgemm/accum_contig_f32.c": "4ecf06403e6ff39d969bac5efe2b4586e205f34ce99e86017f8c67b17a0eb5f3",
     "src/kernels/spgemm/accum_hash_f32.c": "95ee0552ddac3c233c7e2449bd103e4801a8a7588996c8e86eb5a0d86bec4759",
     "src/kernels/spgemm/accum_hash_f64.c": "c82e894fc168d8aa08c26887ea6b56ed7dded2bf9b0b243bba1138686ee1325b",
+    "src/kernels/spgemm/accum_hash_mix_f32.c": "3199a6a4216a3e64af3b6fca75c1713efc468a41a1992b689e4879190a6b2fa9",
     "src/kernels/spgemm/accum_heap_f32.c": "b1476efa7de25733853ac570d068533c228a87da1b85bdb1ed611d0214b40c49",
     "src/kernels/spgemm/accum_row_auto_f32.c": "279cedfbd414a124cacecec9142e47c764e3a11f1fa85c3384eda91b54f1547b",
     "src/kernels/spgemm/accum_rvv_f32.c": "8cd8257fa1747e038af4bb99e317fab1f6707a4ee7f0608661ab9b5f39e70b18",
