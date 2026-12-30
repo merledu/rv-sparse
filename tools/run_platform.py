@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "bench"))
 from run_suite import CASES
 from summarize_suite import blocks_for, draw_median, percentile
 from platform_info import collect, save
+from verify_platform_bundle import BundleError, verify_bundle
 
 ALGORITHMS = {"scalar", "rvv", "contig", "adaptive", "vla-m1", "vla-m2", "vla-m4",
               "hash", "hash-mix", "heap", "row-auto", "auto", "window", "window-rvv", "window-asm", "span-heap"}
@@ -158,20 +159,24 @@ class Session:
                                       stdout=output, stderr=subprocess.STDOUT, check=False).returncode
             except OSError as error:
                 output.write(str(error) + "\n"); code = 127
-        self.manifest["commands"].append(dict(name=name, argv=list(map(str, argv)), returncode=code, log=str(log.relative_to(self.output))))
+        self.manifest["commands"].append(dict(name=name, argv=list(map(str, argv)), returncode=code, log=log.relative_to(self.output).as_posix()))
         self.persist()
         if code not in acceptable: raise RunFailure(f"{name} failed ({code}); see {log}")
         return code, log
 
     def archive(self):
         self.persist()
-        evidence = sorted(p for p in self.output.rglob("*") if p.is_file() and "build" not in p.relative_to(self.output).parts)
-        self.manifest["files"] = {str(p.relative_to(self.output)): hashlib.sha256(p.read_bytes()).hexdigest()
-                                  for p in evidence if p.name != "manifest.json"}
+        evidence = sorted((p for p in self.output.rglob("*") if p.is_file() and "build" not in p.relative_to(self.output).parts),
+                          key=lambda p: p.relative_to(self.output).as_posix())
+        self.manifest["files"] = {p.relative_to(self.output).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                                  for p in evidence if p.relative_to(self.output).as_posix() != "manifest.json"}
         self.persist()
         archive = self.output.parent / (self.output.name + ".tar.gz")
         with tarfile.open(archive, "x:gz") as bundle:
-            for path in evidence: bundle.add(path, arcname=str(Path(self.output.name) / path.relative_to(self.output)), recursive=False)
+            for path in evidence: bundle.add(path, arcname=(Path(self.output.name) / path.relative_to(self.output)).as_posix(), recursive=False)
+        verified = verify_bundle(archive, allow_failed=True)
+        with archive.with_name(archive.name + ".sha256").open("x", encoding="ascii", newline="\n") as checksum:
+            checksum.write(verified["archive_sha256"] + "  " + archive.name + "\n")
         return archive
 
 
@@ -214,7 +219,8 @@ def execute(args, profile):
     output = args.output.resolve()
     if output == ROOT or ROOT.is_relative_to(output) or (output.is_relative_to(ROOT) and output.relative_to(ROOT).parts[0] != "build"):
         raise ValueError("use an output under build/ or outside the checkout; source directories are not build trees")
-    if output.exists() or output.with_name(output.name + ".tar.gz").exists(): raise ValueError("choose a new output directory and archive name")
+    if any(p.exists() for p in (output, output.with_name(output.name + ".tar.gz"), output.with_name(output.name + ".tar.gz.sha256"))):
+        raise ValueError("choose a new output directory, archive and checksum name")
     if platform.system() != profile["system"] or profile["machine"] not in ("any", platform.machine()):
         raise ValueError("this is a native profile for " + profile["system"] + "/" + profile["machine"] + "; use --plan to inspect elsewhere")
     compiler = args.compiler or profile["compilers"][0]
@@ -255,8 +261,10 @@ def execute(args, profile):
             session.manifest["vector_info"] = json.loads(vector_log.read_text(encoding="utf-8"))
         if profile["openmp"] and not caps.get("openmp"): raise RunFailure("OpenMP profile did not produce OpenMP library")
         if profile["openmp"]:
-            limited = dict(env, OMP_THREAD_LIMIT="2")
-            session.step("reduced-teams", [build / "test_parallel"], environment=limited)
+            for limit, name in ((1, "serial-team"), (2, "reduced-teams")):
+                limited = dict(env, OMP_THREAD_LIMIT=str(limit))
+                session.step(name, ["ctest", "--test-dir", build, "--output-on-failure", "-j1", "-R",
+                                    "^(test_parallel|test_partition_workspace)$"], environment=limited)
         if profile["rvv"] and shutil.which("objdump"):
             session.step("assembly", [sys.executable, ROOT / "tools/check_rvv_assembly.py", build, "--objdump", "objdump"])
             for name in ("spgemm/accum_window_rvv_f32", "spgemm/accum_window_asm_f32", "level2/spmm_pair_rvv_f32"):
@@ -301,8 +309,10 @@ def execute(args, profile):
         session.manifest["status"] = "passed"
     except (Exception, KeyboardInterrupt) as error:
         session.manifest.update(status="failed", error=str(error)); print(str(error), file=sys.stderr)
-    archive = session.archive()
-    print(f"{session.manifest['status']}: {output}\nShare: {archive}")
+    try: archive = session.archive()
+    except (BundleError, OSError, tarfile.TarError) as error:
+        print(f"evidence packaging/verification failed: {error}; inspect {output}", file=sys.stderr); return 1
+    print(f"{session.manifest['status']}: {output}\nVerified archive: {archive}\nChecksum: {archive}.sha256")
     return 0 if session.manifest["status"] == "passed" else 1
 
 

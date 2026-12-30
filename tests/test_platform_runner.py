@@ -3,6 +3,7 @@
 import argparse
 import copy
 import csv
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -55,6 +56,8 @@ class PlatformRunner(unittest.TestCase):
             (output / "build/release").mkdir(parents=True)
             (output / "build/release/private-binary").write_bytes(b"not-evidence")
             (output / "result.txt").write_text("failure evidence")
+            (output / "nested").mkdir()
+            (output / "nested/manifest.json").write_text("nested evidence")
             session.manifest["status"] = "failed"
             archive = session.archive()
             with tarfile.open(archive) as bundle:
@@ -64,6 +67,10 @@ class PlatformRunner(unittest.TestCase):
                 manifest = json.load(bundle.extractfile("run/manifest.json"))
                 self.assertEqual(manifest["status"], "failed")
                 self.assertIn("result.txt", manifest["files"])
+                self.assertIn("nested/manifest.json", manifest["files"])
+                self.assertTrue(all("\\" not in key for key in manifest["files"]))
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            self.assertEqual(archive.with_name(archive.name + ".sha256").read_text(), digest + "  run.tar.gz\n")
 
     def test_failed_correctness_blocks_all_timings(self):
         with tempfile.TemporaryDirectory() as folder:

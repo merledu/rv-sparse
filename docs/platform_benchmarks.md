@@ -76,7 +76,8 @@ python3 tools/run_platform.py --profile spacemit-x60 --output build/x60-plan --m
 ## Checks and evidence
 
 Correctness precedes all timing. An RVV profile must report compiled **and**
-OS-usable V; otherwise it stops after checks. Reduced OpenMP teams are checked.
+OS-usable V; otherwise it stops after checks. One- and two-thread runtime limits
+exercise parallel correctness and partition-local scratch, including nested teams.
 After successful correctness and availability checks, the runner records
 `rvsp_bench --vector-info`, which reads the standard vlenb CSR for the calling
 thread. This mode is also exercised by a CTest smoke check.
@@ -111,6 +112,8 @@ kit. FP64/INT8 have correctness coverage, not new performance campaigns here.
 after machine/source inventories, capability/VLEN data, command logs, exact
 compiler configuration, binary hashes, raw CSV, summaries and file checksums.
 Build products are left in the local run directory and excluded from the archive.
+The runner reopens and verifies the finished archive, then writes an exclusive
+`.tar.gz.sha256` sidecar. Packaging/verification failures return nonzero.
 Command failures and handled interrupts also package their manifest/logs and
 return nonzero; a forced process kill can leave only the partial run directory.
 Existing output
