@@ -39,8 +39,12 @@ across this ISA boundary. This keeps the dispatcher/fallback free from compiler
 generated V instructions. The old legacy RVV prototypes remain preserved but
 are compiled as their portable fallbacks in this mixed-ISA library.
 
-Linux runtime dispatch checks ELF HWCAP and, with supporting headers, the
-calling thread's vector policy. It never enables vector state on behalf of the
+Linux runtime dispatch checks ELF HWCAP and the calling thread's vector policy,
+including builds with older headers. Stable constants follow the
+[Linux UAPI](https://github.com/torvalds/linux/blob/master/include/uapi/linux/prctl.h).
+Denied/unknown policy-query failures disable vector dispatch; EINVAL/ENOSYS
+permit HWCAP-based compatibility with kernels/emulators predating the query.
+The library never enables vector state on behalf of the
 caller. Bare-metal ports must explicitly opt in with `RVSP_ASSUME_RVV` after
 establishing their vector-state contract. A globally `-march=rv64gcv` application
 can itself execute V instructions before reaching the library: compile the

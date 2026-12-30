@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 rv-sparse contributors
  * SPDX-License-Identifier: GPL-3.0-only */
 #include "kernel_registry.h"
+#include "hardware_policy.h"
 #if defined(__linux__) && defined(__riscv)
 #include <sys/auxv.h>
 #include <sys/prctl.h>
@@ -17,14 +18,12 @@ int rvsp_rvv_available(void)
      * to probe availability, and do not change the caller's vector policy. */
     if (!(getauxval(AT_HWCAP) & (1UL << ('V' - 'A'))))
         return 0;
-#ifdef PR_RISCV_V_GET_CONTROL
-    int control = prctl(PR_RISCV_V_GET_CONTROL, 0L, 0L, 0L, 0L);
-    if (control >= 0 &&
-        (control & PR_RISCV_V_VSTATE_CTRL_CUR_MASK) == PR_RISCV_V_VSTATE_CTRL_OFF)
-        return 0;
-#endif
-    return 1;
-#elif RVSP_HAVE_RVV && defined(RVSP_ASSUME_RVV)
+    int saved_errno = errno;
+    int control = prctl(RVSP_LINUX_V_GET_CONTROL, 0L, 0L, 0L, 0L);
+    int allowed = rvsp_linux_vector_policy_allows(1, control, errno);
+    errno = saved_errno;
+    return allowed;
+#elif RVSP_HAVE_RVV && defined(RVSP_ASSUME_RVV) && RVSP_ASSUME_RVV
     /* Explicit opt-in for a bare-metal environment that manages vector state. */
     return 1;
 #else
