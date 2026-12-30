@@ -25,6 +25,8 @@ rvsp_status_t rvsp_bsr_validate(const rvsp_bsr_matrix_t *a)
     if (!a) return RVSP_ERROR_NULL_POINTER;
     if (a->rows < 0 || a->cols < 0 || a->block_rows <= 0 || a->block_cols <= 0 || a->nnzb < 0)
         return RVSP_ERROR_INVALID_ARGUMENT;
+    if ((size_t)a->block_rows > SIZE_MAX / (size_t)a->block_cols)
+        return RVSP_ERROR_INDEX_OVERFLOW;
     size_t block = (size_t)a->block_rows * (size_t)a->block_cols;
     if (block > SIZE_MAX / (size_t)(a->nnzb > 0 ? a->nnzb : 1) ||
         block * (size_t)a->nnzb != a->value_count)
@@ -38,6 +40,7 @@ rvsp_status_t rvsp_csr_to_bsr(const rvsp_csr_matrix_t *a, int32_t br, int32_t bc
 {
     if (!a || !b) return RVSP_ERROR_NULL_POINTER;
     if (br <= 0 || bc <= 0) return RVSP_ERROR_INVALID_ARGUMENT;
+    if ((size_t)br > SIZE_MAX / (size_t)bc) return RVSP_ERROR_INDEX_OVERFLOW;
     rvsp_status_t status = rvsp_csr_validate_canonical(a);
     if (status != RVSP_SUCCESS) return status;
     if (a->dtype != RVSP_DTYPE_FP32) return RVSP_ERROR_UNSUPPORTED_DTYPE;

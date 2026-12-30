@@ -20,6 +20,9 @@ int main(void)
     }
     rvsp_bsr_matrix_t b;
     CHECK(rvsp_csr_to_bsr(&a, 0, 2, &b) == RVSP_ERROR_INVALID_ARGUMENT);
+#if SIZE_MAX == UINT32_MAX
+    CHECK(rvsp_csr_to_bsr(&a, INT32_MAX, 3, &b) == RVSP_ERROR_INDEX_OVERFLOW);
+#endif
     rvsp_csr_destroy(&a);
     puts("Rectangular BSR exact round trips and edge padding: PASS");
     return 0;
