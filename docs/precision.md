@@ -34,6 +34,19 @@ The logical SPA traffic model adapts value widths: `(4+3v)*P + (12+v)*nnz(A)
 + (4+v)*Z + 4*(M+1)`, with v=4 or 8. It remains a logical SPA model, not actual
 hash traffic or measured memory bandwidth.
 
+## Dynamic range validation
+
+The numerical stress suite compares FP32/FP64 SpGEMM, SpMV and SpMM against
+long-double product sums across eight orders of input magnitude. Error bounds
+scale with the sum of absolute products and accumulation length, so cancellation
+does not create a misleading relative-error failure. It exercises FMA/reduction
+ordering, long rows, VL tails and empty rows. Products stay finite and normal;
+this is not certification of every denormal or floating-point environment mode.
+
+Modern FP32/FP64 plans support empty dimensions and NULL empty value/index
+arrays. Historical scalar INT8/FP64 one-shot paths retain their older positive
+dimension/non-NULL array requirements; use modern HASH/AUTO for empty FP64 work.
+
 ## INT8 overflow contract
 
 INT8 support is inherited from the original one-shot kernels. The scalar path

@@ -32,6 +32,12 @@ int main(void)
     opts.backend = RVSP_BACKEND_AUTO;
     OK(rvsp_spgemm_csr(&a, &b, &c, &opts)); rvsp_csr_destroy(&c);
     rvsp_csr_destroy(&a); rvsp_csr_destroy(&b);
+    int32_t empty[] = {0, 0};
+    a = (rvsp_csr_matrix_t){1, 0, 0, empty, NULL, NULL, RVSP_DTYPE_FP64, RVSP_FORMAT_CSR, 0};
+    b = (rvsp_csr_matrix_t){0, 7, 0, empty, NULL, NULL, RVSP_DTYPE_FP64, RVSP_FORMAT_CSR, 0};
+    OK(rvsp_spgemm_csr(&a, &b, &c, &opts));
+    CHECK(c.rows == 1 && c.cols == 7 && c.nnz == 0 && c.row_ptr[1] == 0);
+    rvsp_csr_destroy(&c);
     puts("FP64 reusable hash and precision-aware dispatch: PASS");
     return 0;
 }
