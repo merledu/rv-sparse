@@ -90,10 +90,31 @@ extern "C"
     typedef enum
     {
         RVSP_SPGEMM_ALGO_DEFAULT = 0, /* scalar */
-        RVSP_SPGEMM_ALGO_RVV,         /* gather and scatter */
-        RVSP_SPGEMM_ALGO_CONTIG,      /* unit stride on contiguous runs */
-        RVSP_SPGEMM_ALGO_ADAPTIVE     /* selects between available strategies */
+        RVSP_SPGEMM_ALGO_RVV = 1,      /* gather and scatter */
+        RVSP_SPGEMM_ALGO_CONTIG = 2,   /* unit stride on contiguous runs */
+        RVSP_SPGEMM_ALGO_ADAPTIVE = 3  /* selects between available strategies */
     } rvsp_spgemm_algo_t;
+
+    typedef struct
+    {
+        rvsp_spgemm_algo_t algorithm;
+        const char *name;
+        const char *operation;
+        rvsp_format_t format;
+        rvsp_dtype_t dtype;
+        const char *isa;
+        const char *accumulator;
+        int requires_rvv;
+        int supports_threads;
+    } rvsp_kernel_info_t;
+
+    typedef struct
+    {
+        int rvv_compiled;
+        int rvv_usable; /* Availability for the calling thread. */
+        int openmp;
+        int max_threads;
+    } rvsp_hardware_info_t;
 
 #ifdef __cplusplus
 }

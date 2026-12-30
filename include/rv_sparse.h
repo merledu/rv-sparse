@@ -28,6 +28,16 @@ extern "C"
 
     const char *rvsp_status_to_string(rvsp_status_t status);
 
+    /* Immutable registry, including kernels unavailable on this host. */
+    size_t rvsp_spgemm_kernel_count(void);
+    const rvsp_kernel_info_t *rvsp_spgemm_kernel_info(size_t index);
+    int rvsp_spgemm_kernel_available(rvsp_spgemm_algo_t algo);
+    int rvsp_rvv_available(void);
+    rvsp_status_t rvsp_get_hardware_info(rvsp_hardware_info_t *info);
+    rvsp_status_t rvsp_spgemm_get_selected_kernel(rvsp_spgemm_descr_t descr,
+                                                 const rvsp_kernel_info_t **info,
+                                                 const char **reason);
+
     /*
      * CSR matrix lifecycle.
      *

@@ -15,6 +15,7 @@
 #include "rv_sparse.h"
 #include "../kernels/spgemm/rvsp_spgemm.h"
 #include "../kernels/spgemm/rvsp_common.h"
+#include "kernel_registry.h"
 
 struct rvsp_spgemm_descr
 {
@@ -36,31 +37,26 @@ struct rvsp_spgemm_descr
     size_t workspace_bytes;
 };
 
-typedef void (*rvsp_numeric_fn)(RVSP_NUMERIC_PARAMS);
-
 /* Vector strategies resolve to NULL on a non-vector build, which surfaces as
  * RVSP_ERROR_UNSUPPORTED_BACKEND to the caller. */
 static rvsp_numeric_fn numeric_for(rvsp_spgemm_algo_t algo)
 {
-    switch (algo)
-    {
-    case RVSP_SPGEMM_ALGO_DEFAULT:
-        return rvsp_spgemm_scalar_f32_numeric;
+    const rvsp_kernel_entry_t *entry = rvsp_kernel_find(algo);
+    return rvsp_spgemm_kernel_available(algo) ? entry->numeric : NULL;
+}
 
-#if defined(__riscv_vector)
-    case RVSP_SPGEMM_ALGO_RVV:
-        return rvsp_spgemm_rvv_f32_numeric;
-
-    case RVSP_SPGEMM_ALGO_CONTIG:
-        return rvsp_spgemm_contig_f32_numeric;
-
-    case RVSP_SPGEMM_ALGO_ADAPTIVE:
-        return rvsp_spgemm_adaptive_f32_numeric;
-#endif
-
-    default:
-        return NULL;
-    }
+rvsp_status_t rvsp_spgemm_get_selected_kernel(rvsp_spgemm_descr_t descr,
+                                             const rvsp_kernel_info_t **info,
+                                             const char **reason)
+{
+    if (!descr || !info || !reason)
+        return RVSP_ERROR_NULL_POINTER;
+    const rvsp_kernel_entry_t *entry = rvsp_kernel_find(descr->algo);
+    if (!entry)
+        return RVSP_ERROR_UNSUPPORTED_BACKEND;
+    *info = &entry->info;
+    *reason = "Explicit algorithm selection (DEFAULT preserves scalar SPA)";
+    return RVSP_SUCCESS;
 }
 
 rvsp_status_t rvsp_spgemm_descr_create(rvsp_spgemm_descr_t *descr)
@@ -188,6 +184,12 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     {
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
+
+    /* The preserved ei32 kernels cannot represent byte offsets >= 2^32. */
+    if ((descr->algo == RVSP_SPGEMM_ALGO_RVV ||
+         descr->algo == RVSP_SPGEMM_ALGO_ADAPTIVE) &&
+        B->cols > INT32_C(1073741824))
+        return RVSP_ERROR_UNSUPPORTED_BACKEND;
 
     status = rvsp_csr_validate_canonical(A);
     if (status != RVSP_SUCCESS)
