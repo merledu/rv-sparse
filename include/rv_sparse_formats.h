@@ -29,6 +29,24 @@ rvsp_status_t rvsp_bsr_to_csr(const rvsp_bsr_matrix_t *A, rvsp_csr_matrix_t *C);
 rvsp_status_t rvsp_bsr_validate(const rvsp_bsr_matrix_t *A);
 void rvsp_bsr_destroy(rvsp_bsr_matrix_t *A);
 
+typedef struct {
+    int32_t rows, cols, nnz, slice_height, sigma, nslices;
+    size_t *slice_ptr; /* nslices + 1, offsets in padded entries. */
+    int32_t *slice_width, *row_ids, *row_nnz;
+    int32_t *col_idx; /* Column-major per slice, padding = -1. */
+    float *values;
+    size_t slot_count;
+    int owns_data;
+} rvsp_sell_matrix_t;
+/* ELL is the single-slice, unpermuted instance of this storage layout. */
+typedef rvsp_sell_matrix_t rvsp_ell_matrix_t;
+rvsp_status_t rvsp_csr_to_sell(const rvsp_csr_matrix_t *A, int32_t slice_height,
+                              int32_t sigma, rvsp_sell_matrix_t *S);
+rvsp_status_t rvsp_sell_to_csr(const rvsp_sell_matrix_t *S, rvsp_csr_matrix_t *C);
+rvsp_status_t rvsp_sell_validate(const rvsp_sell_matrix_t *S);
+void rvsp_sell_destroy(rvsp_sell_matrix_t *S);
+rvsp_status_t rvsp_csr_to_ell(const rvsp_csr_matrix_t *A, rvsp_ell_matrix_t *E);
+
 /* Stable duplicate summation in original input order. Stored zeros retained.
  * FP32 and FP64; all returned arrays are owned by C. Output must be vacant. */
 rvsp_status_t rvsp_coo_to_csr(int32_t rows, int32_t cols, int32_t nnz,
