@@ -46,3 +46,10 @@ remain research entry points with caller-enforced bounds. There is no saturating
 or modular arithmetic contract.
 Reduced precision RVV kernels need separate feature detection and validation
 before being exposed as new implementations.
+
+Explicit RVV requests never silently execute legacy scalar fallbacks. The
+mixed-ISA library advertises modern FP32 SpGEMM vector executors; historical
+INT8/FP64 vector prototypes require a separately, explicitly vector-compiled
+study (the original raw benchmark supports this). Their sources and raw symbols
+are preserved. On a host without usable V, every public RVV request returns
+UNSUPPORTED_BACKEND, including those legacy precisions.

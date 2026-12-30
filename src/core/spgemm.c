@@ -168,6 +168,16 @@ rvsp_status_t rvsp_spgemm_csr(const rvsp_csr_matrix_t *A,
                                      : output_dtype != input_dtype))
         return RVSP_ERROR_UNSUPPORTED_DTYPE;
 
+    if (backend == RVSP_BACKEND_RVV_INTRINSICS) {
+        if (!rvsp_rvv_available()) return RVSP_ERROR_UNSUPPORTED_BACKEND;
+#if !defined(__riscv_vector)
+        /* Mixed-ISA builds isolate the modern FP32 kernels. Legacy INT8/FP64
+         * helpers compiled as scalar fallbacks must not be labeled RVV. Raw
+         * prototypes remain available for explicitly vector-compiled studies. */
+        if (input_dtype != RVSP_DTYPE_FP32) return RVSP_ERROR_UNSUPPORTED_BACKEND;
+#endif
+    }
+
     if (backend == RVSP_BACKEND_AUTO &&
         (input_dtype == RVSP_DTYPE_FP32 || input_dtype == RVSP_DTYPE_FP64))
         return spgemm_csr_v2_oneshot(A, B, C, RVSP_SPGEMM_ALGO_AUTO);
