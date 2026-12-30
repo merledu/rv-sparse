@@ -92,7 +92,10 @@ extern "C"
         RVSP_SPGEMM_ALGO_DEFAULT = 0, /* scalar */
         RVSP_SPGEMM_ALGO_RVV = 1,      /* gather and scatter */
         RVSP_SPGEMM_ALGO_CONTIG = 2,   /* unit stride on contiguous runs */
-        RVSP_SPGEMM_ALGO_ADAPTIVE = 3  /* selects between available strategies */
+        RVSP_SPGEMM_ALGO_ADAPTIVE = 3, /* selects between available strategies */
+        RVSP_SPGEMM_ALGO_VLA_M1 = 4,
+        RVSP_SPGEMM_ALGO_VLA_M2 = 5,
+        RVSP_SPGEMM_ALGO_VLA_M4 = 6
     } rvsp_spgemm_algo_t;
 
     typedef struct

@@ -80,6 +80,9 @@ rvsp_status_t rvsp_spgemm_scalar_f32(RVSP_SPGEMM_PARAMS);
 rvsp_status_t rvsp_spgemm_rvv_f32(RVSP_SPGEMM_PARAMS);
 rvsp_status_t rvsp_spgemm_contig_f32(RVSP_SPGEMM_PARAMS);
 rvsp_status_t rvsp_spgemm_adaptive_f32(RVSP_SPGEMM_PARAMS);
+rvsp_status_t rvsp_spgemm_vla_m1_f32(RVSP_SPGEMM_PARAMS);
+rvsp_status_t rvsp_spgemm_vla_m2_f32(RVSP_SPGEMM_PARAMS);
+rvsp_status_t rvsp_spgemm_vla_m4_f32(RVSP_SPGEMM_PARAMS);
 
 /* Phases, exposed separately for the descriptor API. */
 
@@ -119,6 +122,9 @@ void rvsp_spgemm_scalar_f32_numeric(RVSP_NUMERIC_PARAMS);
 void rvsp_spgemm_rvv_f32_numeric(RVSP_NUMERIC_PARAMS);
 void rvsp_spgemm_contig_f32_numeric(RVSP_NUMERIC_PARAMS);
 void rvsp_spgemm_adaptive_f32_numeric(RVSP_NUMERIC_PARAMS);
+void rvsp_spgemm_vla_m1_f32_numeric(RVSP_NUMERIC_PARAMS);
+void rvsp_spgemm_vla_m2_f32_numeric(RVSP_NUMERIC_PARAMS);
+void rvsp_spgemm_vla_m4_f32_numeric(RVSP_NUMERIC_PARAMS);
 
 #ifdef __cplusplus
 }

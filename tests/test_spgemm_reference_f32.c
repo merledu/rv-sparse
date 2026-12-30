@@ -43,6 +43,9 @@ static const struct
     {RVSP_SPGEMM_ALGO_RVV, "rvv"},
     {RVSP_SPGEMM_ALGO_CONTIG, "contig"},
     {RVSP_SPGEMM_ALGO_ADAPTIVE, "adaptive"},
+    {RVSP_SPGEMM_ALGO_VLA_M1, "vla-m1"},
+    {RVSP_SPGEMM_ALGO_VLA_M2, "vla-m2"},
+    {RVSP_SPGEMM_ALGO_VLA_M4, "vla-m4"},
 };
 
 static void describe(const rvsp_fx_csr_t *m, rvsp_csr_matrix_t *out)
