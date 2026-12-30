@@ -1,3 +1,3 @@
 SOURCE_REVISION export-subst
 # Preserve measured CSV bytes so their recorded SHA256 survives Git export.
-docs/validation/2026-12-24/workspace/*.csv -text
+docs/validation/2026-12-24/workspace/*.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

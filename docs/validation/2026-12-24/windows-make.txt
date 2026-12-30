@@ -198,4 +198,3 @@ Window-local scalar/RVV SpGEMM boundaries, tails, reuse and bounded scratch: PAS
 Executing bin/test/test_workspace...
 Workspace budget, alignment, bounds and canaries: PASS
 --- All Tests Passed ---
-
