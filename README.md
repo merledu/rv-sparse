@@ -83,6 +83,7 @@ and changes A's values without repeating analysis or index copies.
 * [Formats/conversion](docs/formats.md), [precision](docs/precision.md), [SpMV/SpMM](docs/sparse_operations.md)
 * [Portable benchmark, confidence intervals, tuning and conversion costs](bench/PERFORMANCE.md)
 * [Review workflow and native RVV validation handoff](docs/native_rvv_validation.md)
+* [X60 operator runbook](docs/x60_operator_runbook.md), [open PR review and integration inventory](docs/pr_review_2026-12-30.md)
 * [Profile-driven platform checks and benchmarks](docs/platform_benchmarks.md), [read-only platform inventory](docs/platform_info.md)
 * [Current validation and workspace results](docs/platform_readiness_2026-12-24.md), [earlier platform-kit checkpoint](docs/platform_readiness_2026-12-10.md)
 * [Compact-span / heap candidate](docs/span_heap.md)

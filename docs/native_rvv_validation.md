@@ -4,6 +4,9 @@ For the supplied SpacemiT X60 data, use the ready
 [profile-driven kit](platform_benchmarks.md). It retains this protocol while
 automating native checks, width capture, separate timing phases and result
 packaging. It also provides a template for adding another platform.
+For our own board session, follow the [operator runbook](x60_operator_runbook.md).
+The [2026-12-30 open PR review](pr_review_2026-12-30.md) records related changes,
+source heads, static findings and integration decisions still requiring checks.
 
 ## Integration workflow
 
