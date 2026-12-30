@@ -1,6 +1,7 @@
 # Copyright (C) 2026 rv-sparse contributors
 # SPDX-License-Identifier: GPL-3.0-only
 import json
+import hashlib
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +13,18 @@ import platform_info as info
 
 
 class Inventory(unittest.TestCase):
+    def test_source_fingerprint_uses_case_sensitive_portable_path_order(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); (root / "src").mkdir()
+            files = [("CMakeLists.txt", b"C\r\n"), ("Makefile", b"M\n"),
+                     ("src/Z.c", b"Z\n"), ("src/a.c", b"a\n")]
+            expected = hashlib.sha256()
+            for name, contents in files:
+                (root / name).write_bytes(contents)
+                expected.update(name.encode() + b"\0" + contents.replace(b"\r\n", b"\n") + b"\0")
+            with patch.object(info, "REPO", root):
+                report = info.collect(root=root, runner=lambda argv: dict(returncode=None, error="missing"))
+            self.assertEqual(report["source_tree_sha256"], expected.hexdigest())
     def test_heterogeneous_vendor_extensions_are_not_common(self):
         result = info.isa_summary("isa : rv64imafdcv_zba_ime\nisa : rv64imafdcv_zba\n")
         self.assertTrue(result["v_advertised_on_all_reported_harts"])

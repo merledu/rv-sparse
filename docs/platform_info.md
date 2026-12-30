@@ -29,6 +29,7 @@ Git and exported-source revisions are distinguished. A valid `SOURCE_REVISION`
 from a source archive wins over an unrelated enclosing checkout. A SHA256
 fingerprint covers available C/header/include/Python/JSON inputs under
 src/include/tools/bench/tests/platforms, plus Make/CMake and the kernel catalog,
-with normalized CRLF. It is an observation of actual contents, not proof that
+with normalized CRLF and case-sensitive POSIX relative-path ordering on every
+host. It is an observation of actual contents, not proof that
 an extracted archive remained unedited. The inventory is also captured by the
 [profile runner](platform_benchmarks.md).

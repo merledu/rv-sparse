@@ -81,7 +81,9 @@ def collect(root=Path("/"), runner=run_command):
                     for path in (REPO / name).rglob("*") if path.is_file() and path.suffix in {".c", ".inc", ".h", ".py", ".json"}]
     source_files = [p for p in source_files if "results" not in p.relative_to(REPO).parts]
     source_files += [REPO / name for name in ("Makefile", "CMakeLists.txt", "kernels/catalog.json") if (REPO / name).is_file()]
-    for path in sorted(source_files):
+    # WindowsPath sorts case-insensitively; PosixPath does not. Hash the same
+    # case-sensitive POSIX relative-name order on every host.
+    for path in sorted(source_files, key=lambda p: p.relative_to(REPO).as_posix()):
         fingerprint.update(path.relative_to(REPO).as_posix().encode() + b"\0")
         fingerprint.update(path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
     uname = platform.uname()

@@ -1,7 +1,7 @@
 # Platform kit readiness — 2026-12-10
 
-Prepared source checkpoint: `284f464`. The final delivery commit adds this
-validation record and history; library/tool/profile inputs are unchanged.
+Prepared library/profile checkpoint: `284f464`. Delivery adds the validation
+record/history and a source-fingerprint ordering correction described below.
 The X60 profile uses the user's supplied data. No native X60 execution or
 performance result has been obtained locally, and nothing has been pushed.
 
@@ -67,8 +67,12 @@ its own `.git`. Its own runner built/tests natively in check mode and passed
 reported `archive_export`, with source revision
 `284f464485301bcc858beb5b42190d3e4e2ef7a2` and normalized source fingerprint
 `655c0d4a8d5351d1b58ea11b00668ea536762032111a50286475690b623b87df`.
-The final source archive uses its own expanded delivery revision. Documentation
-and retained logs do not change that code-input fingerprint.
+The final source archive uses its own expanded delivery revision. A final
+transport verification found that WindowsPath and PosixPath use different sort
+orders. Source hashing now explicitly sorts POSIX relative names, with a
+mixed-case/CRLF regression tested on both systems. This changes the utility/test
+source fingerprint; it does not change the library/profile inputs. Final
+delivery verification compares that corrected fingerprint across both hosts.
 
 ## Handoff
 
