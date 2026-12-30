@@ -87,7 +87,8 @@ int main(void)
         random_matrix(&a, m, k); random_matrix(&b, k, n);
         for (size_t s = 0; s < rvsp_spgemm_kernel_count(); ++s) {
             rvsp_spgemm_algo_t algo = rvsp_spgemm_kernel_info(s)->algorithm;
-            if (rvsp_spgemm_kernel_available(algo)) run(&a, &b, algo);
+            if (rvsp_spgemm_kernel_info(s)->dtype == RVSP_DTYPE_FP32 &&
+                rvsp_spgemm_kernel_available(algo)) run(&a, &b, algo);
         }
         rvsp_csr_destroy(&a); rvsp_csr_destroy(&b);
     }

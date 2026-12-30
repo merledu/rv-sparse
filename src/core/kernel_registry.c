@@ -32,6 +32,8 @@ static const rvsp_kernel_entry_t kernels[] = {
       RVSP_DTYPE_FP32, "scalar", "sorted multiway heap merge", 0, 0}, NULL, rvsp_heap_numeric_f32},
     {{RVSP_SPGEMM_ALGO_AUTO, "auto_f32", "SpGEMM", RVSP_FORMAT_CSR,
       RVSP_DTYPE_FP32, "runtime", "deterministic structure heuristic", 0, 0}, rvsp_spgemm_scalar_f32_numeric, NULL},
+    {{RVSP_SPGEMM_ALGO_HASH_F64, "scalar_hash_f64", "SpGEMM", RVSP_FORMAT_CSR,
+      RVSP_DTYPE_FP64, "scalar", "FP64 open-addressed hash", 0, 0}, NULL, rvsp_hash_numeric_f64},
 };
 
 size_t rvsp_spgemm_kernel_count(void)

@@ -11,6 +11,7 @@ int main(void)
     rvsp_csr_matrix_t c = {1, 1, 1, cr, cc, cv, RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 0};
     for (size_t i = 0; i < rvsp_spgemm_kernel_count(); ++i) {
         rvsp_spgemm_algo_t algo = rvsp_spgemm_kernel_info(i)->algorithm;
+        if (rvsp_spgemm_kernel_info(i)->dtype != RVSP_DTYPE_FP32) continue;
         if (!rvsp_spgemm_kernel_available(algo)) continue;
         rvsp_spgemm_descr_t d;
         OK(rvsp_spgemm_descr_create(&d)); OK(rvsp_spgemm_set_algo(d, algo));

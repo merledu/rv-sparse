@@ -51,7 +51,9 @@ extern "C"
         RVSP_BACKEND_SCALAR,
         RVSP_BACKEND_SCALAR_UNROLL4,
         RVSP_BACKEND_RVV_INTRINSICS,
-        RVSP_BACKEND_AUTO
+        RVSP_BACKEND_AUTO,
+        RVSP_BACKEND_HASH,
+        RVSP_BACKEND_HEAP
     } rvsp_backend_t;
 
     typedef struct
@@ -102,7 +104,8 @@ extern "C"
         RVSP_SPGEMM_ALGO_VLA_M4 = 6,
         RVSP_SPGEMM_ALGO_HASH = 7,
         RVSP_SPGEMM_ALGO_HEAP = 8,
-        RVSP_SPGEMM_ALGO_AUTO = 9
+        RVSP_SPGEMM_ALGO_AUTO = 9,
+        RVSP_SPGEMM_ALGO_HASH_F64 = 10
     } rvsp_spgemm_algo_t;
 
     typedef struct

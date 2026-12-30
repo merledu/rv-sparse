@@ -13,6 +13,7 @@
 #include "rv_sparse.h"
 #include "../kernels/spgemm/legacy/csr_spgemm_kernels.h"
 #include "../kernels/spgemm/rvsp_spgemm.h"
+#include "alloc.h"
 
 /*
  * fp32 uses the current kernel family. fp64 and int8 remain on the existing
@@ -28,7 +29,8 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
                                            rvsp_csr_matrix_t *C,
                                            rvsp_spgemm_algo_t algo)
 {
-    if (A->dtype != RVSP_DTYPE_FP32 || B->dtype != RVSP_DTYPE_FP32)
+    if (A->dtype != B->dtype ||
+        (A->dtype != RVSP_DTYPE_FP32 && A->dtype != RVSP_DTYPE_FP64))
     {
         return RVSP_ERROR_UNSUPPORTED_DTYPE;
     }
@@ -82,8 +84,7 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
         (int32_t *)malloc(((size_t)A->rows + 1) * sizeof(int32_t));
     int32_t *c_col_idx =
         (int32_t *)malloc(alloc_nnz * sizeof(int32_t));
-    float *c_values =
-        (float *)malloc(alloc_nnz * sizeof(float));
+    void *c_values = rvsp_alloc_array(alloc_nnz, rvsp_dtype_size(A->dtype));
     void *workspace = malloc(workspace_bytes);
 
     if (!c_row_ptr || !c_col_idx || !c_values || !workspace)
@@ -105,7 +106,7 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
     C->row_ptr = c_row_ptr;
     C->col_idx = c_col_idx;
     C->values = c_values;
-    C->dtype = RVSP_DTYPE_FP32;
+    C->dtype = A->dtype;
     C->format = RVSP_FORMAT_CSR;
     C->owns_data = 1;
 
@@ -167,8 +168,15 @@ rvsp_status_t rvsp_spgemm_csr(const rvsp_csr_matrix_t *A,
                                      : output_dtype != input_dtype))
         return RVSP_ERROR_UNSUPPORTED_DTYPE;
 
-    if (backend == RVSP_BACKEND_AUTO && input_dtype == RVSP_DTYPE_FP32)
+    if (backend == RVSP_BACKEND_AUTO &&
+        (input_dtype == RVSP_DTYPE_FP32 || input_dtype == RVSP_DTYPE_FP64))
         return spgemm_csr_v2_oneshot(A, B, C, RVSP_SPGEMM_ALGO_AUTO);
+    if (backend == RVSP_BACKEND_HASH &&
+        (input_dtype == RVSP_DTYPE_FP32 || input_dtype == RVSP_DTYPE_FP64))
+        return spgemm_csr_v2_oneshot(A, B, C, input_dtype == RVSP_DTYPE_FP64
+            ? RVSP_SPGEMM_ALGO_HASH_F64 : RVSP_SPGEMM_ALGO_HASH);
+    if (backend == RVSP_BACKEND_HEAP && input_dtype == RVSP_DTYPE_FP32)
+        return spgemm_csr_v2_oneshot(A, B, C, RVSP_SPGEMM_ALGO_HEAP);
 
     /*
      * The fp32 scalar backends use the same implementation. The unroll option

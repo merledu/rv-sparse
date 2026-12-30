@@ -28,6 +28,8 @@ rvsp_status_t rvsp_merge_symbolic(const rvsp_csr_matrix_t *A,
 size_t rvsp_hash_capacity(int32_t max_row);
 void rvsp_hash_numeric_f32(const rvsp_csr_matrix_t *A,
     const rvsp_csr_matrix_t *B, rvsp_csr_matrix_t *C, void *workspace, size_t capacity);
+void rvsp_hash_numeric_f64(const rvsp_csr_matrix_t *A,
+    const rvsp_csr_matrix_t *B, rvsp_csr_matrix_t *C, void *workspace, size_t capacity);
 size_t rvsp_heap_workspace_bytes(int32_t max_fan);
 void rvsp_heap_numeric_f32(const rvsp_csr_matrix_t *A,
     const rvsp_csr_matrix_t *B, rvsp_csr_matrix_t *C, void *workspace, size_t capacity);
