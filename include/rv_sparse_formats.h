@@ -1,0 +1,33 @@
+/* Copyright (C) 2026 rv-sparse contributors
+ * SPDX-License-Identifier: GPL-3.0-only */
+#ifndef RV_SPARSE_FORMATS_H
+#define RV_SPARSE_FORMATS_H
+#include "rv_sparse.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+typedef struct {
+    int32_t rows, cols, nnz;
+    int32_t *col_ptr, *row_idx;
+    void *values;
+    rvsp_dtype_t dtype;
+    int owns_data;
+} rvsp_csc_matrix_t;
+
+/* Stable duplicate summation in original input order. Stored zeros retained.
+ * FP32 and FP64; all returned arrays are owned by C. Output must be vacant. */
+rvsp_status_t rvsp_coo_to_csr(int32_t rows, int32_t cols, int32_t nnz,
+    const int32_t *row_idx, const int32_t *col_idx, const void *values,
+    rvsp_dtype_t dtype, rvsp_csr_matrix_t *C);
+rvsp_status_t rvsp_coo_to_csc(int32_t rows, int32_t cols, int32_t nnz,
+    const int32_t *row_idx, const int32_t *col_idx, const void *values,
+    rvsp_dtype_t dtype, rvsp_csc_matrix_t *C);
+rvsp_status_t rvsp_csr_transpose(const rvsp_csr_matrix_t *A, rvsp_csr_matrix_t *T);
+rvsp_status_t rvsp_csr_to_csc(const rvsp_csr_matrix_t *A, rvsp_csc_matrix_t *C);
+rvsp_status_t rvsp_csc_to_csr(const rvsp_csc_matrix_t *A, rvsp_csr_matrix_t *C);
+rvsp_status_t rvsp_csc_validate(const rvsp_csc_matrix_t *A);
+void rvsp_csc_destroy(rvsp_csc_matrix_t *A);
+#ifdef __cplusplus
+}
+#endif
+#endif
