@@ -97,6 +97,11 @@ static rvsp_csr_matrix_t generate(int32_t rows, int32_t cols, int degree,
             /* Repeated products collapse to a compact shared support crossing
              * the 4096-column boundary, unlike the fragmented wide case. */
             else if (is_b && !strcmp(family, "overlap")) col = 4093 + j;
+            /* Equal products in every A row; only the first eighth has a
+             * large distinct output. Isolates scratch replication from work
+             * imbalance without relying on random collisions. */
+            else if (!strcmp(family, "occupancy")) col = is_b ?
+                4093 + (r < 8 ? r * n : 0) + j : (r < rows / 8 ? 0 : 64) + j;
             else {
                 int duplicate;
                 do {
@@ -248,6 +253,7 @@ int main(int argc, char **argv)
     else if (!strcmp(family, "wide") || !strcmp(family, "overlap")) {
         m = 256; k = 512; n = 262144; da = 32; db = 64;
     }
+    else if (!strcmp(family, "occupancy")) { m = 256; k = 512; n = 262144; da = 8; db = 64; }
     else if (strcmp(family, "uniform")) return 2;
     rng = seed;
     rvsp_csr_matrix_t a = generate(m, k, da, family, 0), b = generate(k, n, db, family, 1), reference;

@@ -16,7 +16,7 @@ import re
 import subprocess
 import sys
 
-CASES = ["tiny", "uniform", "banded", "blocks", "longtail", "hypersparse", "collision", "wide", "overlap"]
+CASES = ["tiny", "uniform", "banded", "blocks", "longtail", "hypersparse", "collision", "wide", "overlap", "occupancy"]
 ALGORITHMS = ["scalar", "hash", "heap", "row-auto", "auto"]
 
 

@@ -88,13 +88,25 @@ class PlatformRunner(unittest.TestCase):
             for requested, observed, time in [(1, 1, 2), (4, 2, 1)]:
                 row = dict(case="tiny", algorithm="scalar", threads=str(requested), actual_threads_last=str(observed),
                     planned_threads=str(requested), input_signature="abc", products="4", dtype="f32", matrix_seed="42",
-                    batch="2", mode="numeric", block="0", time_s=str(time), correct="1")
+                    batch="2", mode="numeric", block="0", time_s=str(time), correct="1", workspace_bytes=str(4096 * requested))
                 path = Path(folder) / f"{requested}.csv"; kit.write_csv(path, [row]); paths.append(path)
             result = Path(folder) / "scaling.csv"; kit.scaling_report(paths, result)
             rows = kit.read_csv(result)
             bad = next(row for row in rows if row["requested_threads"] == "4")
             self.assertEqual(bad["efficiency"], "")
             self.assertEqual(bad["observed_last_teams"], "2")
+            self.assertEqual(bad["workspace_bytes"], "16384")
+            self.assertEqual(bad["workspace_growth"], "4.0")
+
+    def test_scaling_rejects_unstable_or_invalid_workspace(self):
+        with tempfile.TemporaryDirectory() as folder:
+            row = dict(case="occupancy", algorithm="hash", threads="1", actual_threads_last="1",
+                planned_threads="1", input_signature="abc", products="512", dtype="f32", matrix_seed="42",
+                batch="2", mode="numeric", block="0", time_s="1", correct="1", workspace_bytes="8192")
+            path = Path(folder) / "raw.csv"
+            for size in ("0", "-1", "1024"):
+                kit.write_csv(path, [row, dict(row, block="1", workspace_bytes=size)])
+                with self.assertRaises(ValueError): kit.scaling_report([path], Path(folder) / "summary.csv")
 
 
 if __name__ == "__main__": unittest.main()

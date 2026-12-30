@@ -35,6 +35,23 @@ Requested-count ratios must not be presented as verified actual-team scaling
 without inspecting these observations. Per-call numeric team changes remain
 unobserved; launch counters or separate instrumentation are required for that.
 
+## Output occupancy and partition memory
+
+The additive `occupancy` case leaves the prior nine generators/signatures intact.
+M=256, K=512, N=262144, eight entries per A row and 64 per B row give exactly
+131072 products. The first 32 A rows reference eight disjoint B supports;
+the other 224 reference eight identical supports. Output has 30720 structural
+entries: 512 in each first row and 64 in every other row. Product work is equal,
+so work-based partitioning does not confound scratch growth with a heavy row.
+Seeded values still include stored zeros and receive ordinary reference checks.
+
+Hash capacities now follow each partition's largest row. At four workers the
+same selected hash kernel needs 11264 bytes rather than 32768; at eight it
+needs 15360 rather than 65536. Global SPA still needs N floats per active
+partition. The platform runner exposes workspace bytes and serial-relative
+growth in scaling summaries. Full profiles include this case; quick mode also
+executes it as a functional workflow check. No AUTO thresholds change.
+
 ## Checkout provenance
 
 Metadata retains ordinary `git_status` and adds a clearly separate

@@ -119,10 +119,17 @@ def scaling_report(paths, output):
         observed = sorted({int(r["actual_threads_last"]) for r in samples})
         planned = sorted({int(r["planned_threads"]) for r in samples})
         matched = observed == planned == [int(threads)]
+        workspace = {int(r["workspace_bytes"]) for r in samples}
+        serial_workspace = {int(r["workspace_bytes"]) for r in baseline}
+        if len(workspace) != 1 or len(serial_workspace) != 1 or min(workspace | serial_workspace) <= 0:
+            raise ValueError("scaling workspace must be positive and stable within each team")
+        scratch, serial_scratch = workspace.pop(), serial_workspace.pop()
         rows.append(dict(case=case, algorithm=algorithm, requested_threads=threads,
                          observed_last_teams="|".join(map(str, observed)), planned_teams="|".join(map(str, planned)),
                          median_speedup=ratio, ci95_low=percentile(draws, .025), ci95_high=percentile(draws, .975),
                          efficiency=ratio / int(threads) if matched else "",
+                         workspace_bytes=scratch, serial_workspace_bytes=serial_scratch,
+                         workspace_growth=scratch / serial_scratch,
                          team_status="last_observations_match_requested" if matched else "mismatch_efficiency_unreported",
                          observation_limit="Numeric batches observe only their final call; uncontrolled temporal drift remains."))
     write_csv(output, rows)
@@ -267,7 +274,7 @@ def execute(args, profile):
         if args.mode == "all":
             b = profile["benchmark"]
             runs, blocks, batch, warmup = (2, 2, 2, 1) if args.quick else (b["runs"], b["blocks"], b["batch"], b["warmup"])
-            cases = ["tiny", "wide", "overlap"] if args.quick else b["cases"]
+            cases = ["tiny", "wide", "overlap", "occupancy"] if args.quick else b["cases"]
             flags = "See configuration/compile_commands.json and CMakeCache.txt; Release -O3 -DNDEBUG; mixed-ISA -fno-lto when RVV enabled"
             common = ["--runs", str(runs), "--blocks", str(blocks), "--batch", str(batch), "--warmup", str(warmup), "--compiler", compiler, "--flags", flags]
             def suite(name, algorithms, selected_cases, count):
@@ -278,7 +285,7 @@ def execute(args, profile):
                 session.step(name.replace("/", "-") + "-summary", [sys.executable, ROOT / "bench/summarize_suite.py", destination / "raw.csv", "--output", destination / "summary.csv"])
                 return destination / "raw.csv"
             suite("spgemm", b["algorithms"], cases, 1)
-            scaling = [suite(f"scaling/threads-{n}", b["scaling_algorithms"], ["wide", "overlap"] if args.quick else b["scaling_cases"], n)
+            scaling = [suite(f"scaling/threads-{n}", b["scaling_algorithms"], ["wide", "overlap", "occupancy"] if args.quick else b["scaling_cases"], n)
                        for n in (threads[:2] if args.quick else threads)]
             scaling_report(scaling, output / "scaling/summary.csv")
             session.step("formats", [sys.executable, ROOT / "bench/run_formats.py", "--binary", build / "rvsp_formats_bench",

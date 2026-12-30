@@ -6,11 +6,11 @@
   "threads": [1, 2, 4], "build_jobs": 4,
   "environment": {"OMP_DYNAMIC": "FALSE", "OMP_PROC_BIND": "close", "OMP_PLACES": "threads"},
   "benchmark": {
-    "cases": ["tiny", "uniform", "banded", "blocks", "longtail", "hypersparse", "collision", "wide", "overlap"],
+    "cases": ["tiny", "uniform", "banded", "blocks", "longtail", "hypersparse", "collision", "wide", "overlap", "occupancy"],
     "algorithms": ["scalar", "hash", "hash-mix", "heap", "row-auto", "auto", "window", "span-heap"],
     "modes": ["numeric", "values", "end-to-end"],
     "scaling_algorithms": ["scalar", "hash", "span-heap"],
-    "scaling_cases": ["uniform", "wide", "overlap", "longtail", "hypersparse"],
+    "scaling_cases": ["uniform", "wide", "overlap", "longtail", "hypersparse", "occupancy"],
     "rhs_widths": [17, 137, 257],
     "runs": 7, "blocks": 3, "batch": 20, "warmup": 3
   },

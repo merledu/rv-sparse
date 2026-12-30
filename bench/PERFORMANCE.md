@@ -71,6 +71,15 @@ with different signatures, even if their dimensions/nnz match. FLOPs use the exa
 2*intermediate_products. `retained_payload_bytes` counts logical plan arrays;
 it excludes allocator slack, descriptor metadata and temporary symbolic peaks.
 Workspace bytes are the actual required caller allocation, including threads.
+The `occupancy` fixture keeps 512 products in every output row while only the
+first eighth of rows has 512 distinct columns; the remaining rows have 64.
+It separates per-partition scratch growth from unequal product work. Its FP32
+hash requirement is 8,192 / 9,216 / 11,264 / 15,360 bytes for requested teams
+1 / 2 / 4 / 8, including padding. The former global-maximum scheme needed
+8,192 / 16,384 / 32,768 / 65,536. These counts do not establish latency gains.
+Platform scaling summaries include actual required scratch, the serial size
+and their ratio alongside timing/team observations. Empty partitions may need
+no scratch. Retained payload also includes partition offsets/capacities.
 Peak process RSS and memory-controller traffic are not collected.
 The original-revision harness emits zero for unavailable retained-payload
 statistics; this is not a measurement of zero plan memory. `threads` is requested

@@ -94,6 +94,9 @@ intrinsics/asm/paired-row disassembly. Full mode then runs, sequentially:
   intervals use block bootstrap. Efficiency is blank when last observed teams
   differ from requested/planned counts. Numeric batches observe only their last
   call; this does not prove every call used the same team.
+  The `occupancy` case has equal product work and unequal output occupancy;
+  summaries include required workspace and growth relative to one thread.
+  X60 scaling now includes hash and heap as well as preserved vector candidates.
 * Format conversion, payload/padding and checked scalar SpMV.
 * Scalar/one-row RVV/paired-row SpMM, matched and mismatched patterns and RHS
   widths. Exact input signatures guard comparisons; unavailable variants skip.
