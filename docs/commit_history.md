@@ -1,0 +1,71 @@
+# Development commit history
+
+Branch: `feat/extensible-sparse-backend`. Starting revision: `60177a5`.
+All entries are local Conventional Commits; none has been pushed or merged into
+main. Each subject summarizes the corresponding coherent change. The
+[engineering report](engineering_report.md) groups the resulting capabilities
+and links to validation, raw performance evidence and remaining work.
+
+This checkpoint lists **46 commits**, through `3b10a4d7609fd21e5bc6c7d40cc4a11066fcf96d`.
+The final commit that records this history is identified in the delivery
+message; a file cannot include its own commit hash before that commit exists.
+
+| # | Commit | Change |
+| --- | --- | --- |
+| 1 | `53f707be56152dcaf7c54745c33823fe7e0229f3` | docs(engineering): record audit and additive kernel policy |
+| 2 | `9f848cb9702b7bddb464f909c03d88f2ff92251e` | fix(core): validate CSR boundaries and support empty FP32 products |
+| 3 | `deaf58bcbe7becd304aa6942f36108945fb2dac7` | feat(dispatch): add immutable kernel registry and runtime RVV checks |
+| 4 | `3acf10cb18783dd2e32d4cf96baf40c4e2e06ec0` | build: add CMake validation and isolate vector ISA objects |
+| 5 | `4b5282bbe4117388e0444912f6cc790068e2ade3` | feat(rvv): add VLA hybrid LMUL variants with safe wide offsets |
+| 6 | `7941f68bd195580f00ed1916baf38029ca19b5d1` | feat(spgemm): add bounded hash accumulation and sparse symbolic union |
+| 7 | `c77ffb6d063b57901048b450a50eb293d708f3e2` | feat(spgemm): add deterministic low-memory heap merge kernel |
+| 8 | `2da1740137241771d70cdebb4d19d3e6b39a80b6` | perf(spgemm): cache symbolic columns and shrink numeric SPA scratch |
+| 9 | `3aac4f5bb7f5da2b9b07e0910530be8486ed13cb` | feat(workspace): add bounded and size-checked SpGEMM execution |
+| 10 | `bee1ba6a59b363127d8f4247cc5a51454486dcdb` | feat(dispatch): add explainable AUTO selection and structural work model |
+| 11 | `3e86841873f97074a4fa2b222cc765607d820c8d` | feat(formats): add canonical COO import CSC conversion and transpose |
+| 12 | `35d9f28fe844ed2ce0976c3769fb4cf88908ccd8` | feat(formats): add rectangular BSR with exact structural round trips |
+| 13 | `4899189f306767aa89fb8d78fdaeb8e2bb41beba` | feat(formats): add SELL-C-sigma and reusable ELL storage |
+| 14 | `01fea946789105cc068982b8b1591e346e2c7adb` | feat(precision): add reusable FP64 hash plans and typed dispatch |
+| 15 | `314223558ec507b40d28a4a31aec9f93d7d6605e` | fix(int8): widen scalar accumulation and reject out-of-range outputs |
+| 16 | `abfcd810e56c3f9fd6a7806fbb7c89d01f99737d` | feat(spgemm): add row-wise heap and hash accumulator selection |
+| 17 | `ab1db4297f1f82c88409e17deb2f934600dda62b` | feat(parallel): partition SpGEMM by work with private OpenMP scratch |
+| 18 | `1384ac717f1830391b7b07126446f74f0ceae2dc` | feat(ops): add format-aware SpMV and tiled FP32 FP64 SpMM |
+| 19 | `c9c955c0cbba3c58b2186a356b2bdc1798da68d2` | feat(rvv): add VLA SpMV and register-tiled FP32 FP64 SpMM |
+| 20 | `c48ddd311551f14a6b75510843c31c49b12d37a9` | feat(bench): add reproducible phase-aware benchmark and confidence intervals |
+| 21 | `aa26deb8adddfaa61be63d82a32028e81c895126` | feat(tuning): add bounded LMUL algorithm and thread search profiles |
+| 22 | `80cba9fe38150f0314e5075ba03ac085fb501ad5` | fix(formats): check block extent products before allocation |
+| 23 | `2ac15b345d1fdbced62f61c94b307b08bf859b32` | test(memory): inject allocation failures and validate cleanup with sanitizers |
+| 24 | `32c2fef648a5e34ba23eb414aa891d2e2616b57f` | refactor(dispatch): require per-kernel workspace contracts for sparse executors |
+| 25 | `d8046f58e3b328a0fbcc5e7cf568da1bd7e78335` | test(kernels): enforce append-only identities and protect kernel sources |
+| 26 | `8920202accf83a47d8d9c226cc0e4e031ba82e73` | fix(rvv): honor thread vector policy with older headers and denied queries |
+| 27 | `2fc92cfbc8bc7aabc086f3b14438bb2d0fb2acaa` | perf(spgemm): bypass dense workspace for structurally empty products |
+| 28 | `cffdda55232332ce3706e9a1801346fff74f3387` | feat(spgemm): add bound output execution without repeated index copies |
+| 29 | `1acca5c24327bee8365ad5ad33059a4f3b6eebe5` | ci: validate sanitizers OpenMP cross-VLEN and no-vector fallback |
+| 30 | `93b7e0e28bc91a1a7175771a6ed4377f6ff6555b` | fix(bench): reduce synthetic index correlation and verify input signatures |
+| 31 | `92c46b10b37c3b9cdb1e369b22172339edcaab4f` | feat(spgemm): add separate mixed hash kernel for structured index collisions |
+| 32 | `7d06c484fe33572abc9189c0f2c1eee8119717f5` | fix(portability): terminate historical C sources for strict C11 builds |
+| 33 | `836413f934647655674718a3f234502d15160677` | build(clang): retain legacy policy helpers in strict warning builds |
+| 34 | `62f497c6efbf79714105a261a76a34c67303f7a6` | fix(memory): bound array allocations by maximum C object size |
+| 35 | `503f37abccf811aff67c97343522b7ecc35ebba2` | feat(bench): measure format conversion payload and amortization costs |
+| 36 | `4d7c2dece92482013d98f00ebf40cd9d20ac3d45` | fix(dispatch): reject RVV requests backed only by legacy scalar fallbacks |
+| 37 | `b446af3f0ff3eee8d38c6841aa43dd4cf298e90c` | test(numerics): validate dynamic range cancellation and error bounds |
+| 38 | `c3641a310749a7f216cd6265b8b4d89bf101d7b8` | test(memory): cover symbolic growth reverse conversions and legacy cleanup |
+| 39 | `feded85eb068b4242e60334f00ec2fb0d291be80` | docs(api): document version 0.2 contracts reuse workflows and research roadmap |
+| 40 | `51683b100ce818bf97e3c172061d700aee45aa85` | fix(memory): bound output allocations and legacy vector byte offsets |
+| 41 | `42e04170932f9157dcea90acf9061ee828f4988b` | fix(spmv): handle empty block and SELL operands without vector access |
+| 42 | `581938082e03597540edeffd18bd8f09c7cd38ab` | ci(quality): analyze core paths and cross-test both RVV compilers |
+| 43 | `6af73cea371d0eb5432cb1cf621e4e5fd7233951` | docs(review): prepare native RVV validation and maintainer handoff |
+| 44 | `9c0eaaacc4720abb3a237012480dc14665352f9e` | perf(report): retain revision comparisons scaling and format cost evidence |
+| 45 | `11353e829b7812d38d70690eed7e66437a0d7af7` | docs(engineering): consolidate delivered kernels validation and measured limits |
+| 46 | `3b10a4d7609fd21e5bc6c7d40cc4a11066fcf96d` | docs(validation): normalize captured Windows log whitespace |
+
+To obtain every commit including the final history-recording commit:
+
+```sh
+git log --reverse --format='%H %s' 60177a5..HEAD
+```
+
+Recommended integration: publish the development branch when authorized, open
+a draft PR, collect native platform results, obtain review/approval and merge
+with a merge commit to preserve the individual history. See the
+[review and platform handoff](native_rvv_validation.md).
