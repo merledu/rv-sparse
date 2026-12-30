@@ -183,9 +183,25 @@ static int positive(const char *s)
 }
 int main(int argc, char **argv)
 {
-    if (argc == 2 && !strcmp(argv[1], "--capabilities")) {
+    if (argc == 2 && (!strcmp(argv[1], "--capabilities") || !strcmp(argv[1], "--vector-info"))) {
 #ifndef RVSP_BENCH_BASELINE
         rvsp_hardware_info_t hw; require(rvsp_get_hardware_info(&hw));
+        if (!strcmp(argv[1], "--vector-info")) {
+            char bits[32] = "null";
+#if defined(__riscv) && __riscv_xlen == 64
+            /* This queries width, never availability. Library HWCAP/policy
+             * checks guard the read; callers run correctness before this mode.
+             * Numeric CSR encoding permits the application baseline RV64GC. */
+            if (hw.rvv_usable) {
+                unsigned long bytes;
+                __asm__ volatile("csrr %0, 0xc22" : "=r" (bytes));
+                if (bytes && bytes <= UINT64_MAX / 8)
+                    snprintf(bits, sizeof(bits), "%llu", (unsigned long long)bytes * 8);
+            }
+#endif
+            printf("{\"rvv_usable\":%d,\"vlen_bits\":%s,\"scope\":\"calling thread at query time\"}\n", hw.rvv_usable, bits);
+            return 0;
+        }
         printf("{\"rvv_compiled\":%d,\"rvv_usable\":%d,\"openmp\":%d,\"max_threads\":%d}\n",
             hw.rvv_compiled, hw.rvv_usable, hw.openmp, hw.max_threads);
 #else

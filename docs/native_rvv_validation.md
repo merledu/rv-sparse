@@ -1,5 +1,10 @@
 # Review and native RVV validation handoff
 
+For the supplied SpacemiT X60 data, use the ready
+[profile-driven kit](platform_benchmarks.md). It retains this protocol while
+automating native checks, width capture, separate timing phases and result
+packaging. It also provides a template for adding another platform.
+
 ## Integration workflow
 
 Keep the development branch `feat/extensible-sparse-backend`. Publish it only

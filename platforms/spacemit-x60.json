@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "spacemit-x60",
+  "description": "Native Bianbu Linux / SpacemiT X60, portable common RV64GCV baseline",
+  "system": "Linux",
+  "machine": "riscv64",
+  "compilers": ["gcc", "clang"],
+  "rvv": true,
+  "openmp": true,
+  "scalar_isa": "rv64gc",
+  "vector_isa": "rv64gcv",
+  "threads": [1, 2, 4, 8],
+  "build_jobs": 4,
+  "environment": {"OMP_DYNAMIC": "FALSE", "OMP_PROC_BIND": "close", "OMP_PLACES": "threads"},
+  "benchmark": {
+    "cases": ["tiny", "uniform", "banded", "blocks", "longtail", "hypersparse", "collision", "wide", "overlap"],
+    "algorithms": ["scalar", "rvv", "contig", "adaptive", "vla-m1", "vla-m2", "vla-m4", "hash", "hash-mix", "heap", "row-auto", "auto", "window", "window-rvv", "window-asm", "span-heap"],
+    "modes": ["numeric", "values", "end-to-end"],
+    "scaling_algorithms": ["scalar", "vla-m1", "vla-m2", "vla-m4", "window-rvv", "span-heap"],
+    "scaling_cases": ["uniform", "wide", "overlap", "longtail", "hypersparse"],
+    "rhs_widths": [17, 137, 257],
+    "runs": 7, "blocks": 3, "batch": 20, "warmup": 3
+  },
+  "reported_hardware": {
+    "source": "User-provided platform output, 2026-12-10; native validation pending",
+    "cpu": "Spacemit(R) X60", "logical_cpus": 8, "memory_gib_approx": 15,
+    "kernel": "6.6.63", "gcc": "14.2.0 Bianbu", "clang": "20.1.2", "cmake": "3.31.6",
+    "max_frequency_mhz": 1600, "min_frequency_mhz": 614.4,
+    "l1d_total_kib": 256, "l1i_total_kib": 256, "l2_total_kib": 1024,
+    "l1d_instances_reported": 8, "l2_instances_reported": 2,
+    "mvendorid": "0x710", "marchid": "0x8000000058000001", "mimpid": "0x1000000049772200",
+    "vlen_bits": null,
+    "notes": "lscpu topology fields conflict. Grid uses eight reported logical CPUs, checked against process affinity. ime appears only on harts 0-3; no vendor extension is enabled. VLEN is not inferred."
+  }
+}

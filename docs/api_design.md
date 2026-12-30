@@ -104,6 +104,7 @@ also clears binding. See the [working example](../examples/spgemm_values_reuse_f
 | 13 | FP32 cursor-window scalar accumulator |
 | 14 | FP32 cursor-window RVV intrinsics accumulator |
 | 15 | FP32 cursor-window RVV inline-asm accumulator |
+| 16 | FP32 row-relative compact-span SPA / preserved heap |
 
 Use `rvsp_spgemm_kernel_count/info`, `kernel_available`,
 `rvsp_spgemm_get_selected_kernel` (implementation and reason),

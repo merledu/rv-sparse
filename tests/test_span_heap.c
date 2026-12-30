@@ -13,6 +13,7 @@ static void run(int32_t *columns, int32_t count, size_t expected_bytes, int thre
     if (columns[0] == 0) {
         /* First row is compact, last row needs heap, sharing one workspace. */
         ar[1] = ar[2] = 1; ar[3] = 3; ac[0] = 1; ac[1] = 0; ac[2] = 1; a.nnz = 3;
+        bv[0] = NAN; bv[count] = INFINITY;
     }
     rvsp_csr_matrix_t b = {2, INT32_MAX, 2 * count, br, columns, bv, RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 0};
     rvsp_spgemm_descr_t d; size_t bytes; int32_t nnz;
@@ -32,7 +33,12 @@ static void run(int32_t *columns, int32_t count, size_t expected_bytes, int thre
         else OK(rvsp_spgemm_compute_values_checked(d, &a, &b, &c, ws, bytes));
         CHECK(c.nnz == ref.nnz && !memcmp(c.row_ptr, ref.row_ptr, 4 * sizeof(int32_t)));
         CHECK(!memcmp(c.col_idx, ref.col_idx, (size_t)c.nnz * sizeof(int32_t)));
-        for (int p = 0; p < c.nnz; ++p) CHECK(near_f32(((float *)c.values)[p], ((float *)ref.values)[p]));
+        for (int p = 0; p < c.nnz; ++p) {
+            float actual = ((float *)c.values)[p], expected = ((float *)ref.values)[p];
+            if (isnan(expected)) CHECK(isnan(actual));
+            else if (isinf(expected)) CHECK(actual == expected);
+            else CHECK(near_f32(actual, expected));
+        }
         for (size_t p = bytes; p < bytes + 16; ++p) CHECK(ws[p] == 0xa5);
         rvsp_csr_destroy(&ref); OK(rvsp_spgemm_bind_output(d, &c));
         av[0] *= -2; memset(ws, 0x5a, bytes);

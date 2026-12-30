@@ -45,6 +45,20 @@ static int cmp(const void *x, const void *y)
     const int32_t a = *(const int32_t *)x, b = *(const int32_t *)y;
     return (a > b) - (a < b);
 }
+static uint64_t signature(const rvsp_csr_matrix_t *a, const float *b, size_t count, int nrhs)
+{
+    uint64_t hash = UINT64_C(1469598103934665603);
+#define HASH_WORD(word) hash = (hash ^ (uint32_t)(word)) * UINT64_C(1099511628211)
+    HASH_WORD(a->rows); HASH_WORD(a->cols); HASH_WORD(nrhs);
+    for (int32_t r = 0; r <= a->rows; ++r) { HASH_WORD(a->row_ptr[r]); }
+    for (int32_t p = 0; p < a->nnz; ++p) {
+        uint32_t bits; memcpy(&bits, (float *)a->values + p, sizeof(bits));
+        HASH_WORD(a->col_idx[p]); HASH_WORD(bits);
+    }
+    for (size_t p = 0; p < count; ++p) { uint32_t bits; memcpy(&bits, b + p, sizeof(bits)); HASH_WORD(bits); }
+#undef HASH_WORD
+    return hash;
+}
 static void execute(int variant, const rvsp_csr_matrix_t *a, const float *b,
     size_t ldb, int32_t nrhs, float *c, size_t ldc)
 {
@@ -106,17 +120,18 @@ int main(int argc, char **argv)
     a.row_ptr[rows] = a.nnz;
     for (size_t i = 0; i < (size_t)cols * ldb; ++i) b[i] = (float)((int)(i % 23) - 11) * .0625f;
     for (size_t i = 0; i < (size_t)rows * ldc; ++i) out[i] = ref[i] = 999;
+    const uint64_t input_signature = signature(&a, b, (size_t)cols * ldb, nrhs);
     require(rvsp_spmm_csr(&a, b, ldb, nrhs, ref, ldc, RVSP_BACKEND_SCALAR));
     execute(variant, &a, b, ldb, nrhs, out, ldc); validate(out, ref, rows, nrhs, ldc);
-    if (header) puts("variant,pattern,dtype,requested_backend,rows,k,nrhs,nnz,rhs_stride,out_stride,batch,run,time_s,structural_gflops,correct");
+    if (header) puts("variant,pattern,dtype,requested_backend,rows,k,nrhs,nnz,rhs_stride,out_stride,batch,run,input_signature,time_s,structural_gflops,correct");
     for (int run = -3; run < runs; ++run) {
         const double start = now();
         for (int i = 0; i < batch; ++i) execute(variant, &a, b, ldb, nrhs, out, ldc);
         const double elapsed = (now() - start) / batch;
         validate(out, ref, rows, nrhs, ldc);
-        if (run >= 0) printf("%s,%s,f32,%s,%d,%d,%d,%d,%zu,%zu,%d,%d,%.12g,%.12g,1\n",
+        if (run >= 0) printf("%s,%s,f32,%s,%d,%d,%d,%d,%zu,%zu,%d,%d,%016llx,%.12g,%.12g,1\n",
             name, pattern, variant ? "rvv" : "scalar", rows, cols, nrhs, a.nnz,
-            ldb, ldc, batch, run, elapsed, 2.0 * a.nnz * nrhs / elapsed / 1e9);
+            ldb, ldc, batch, run, (unsigned long long)input_signature, elapsed, 2.0 * a.nnz * nrhs / elapsed / 1e9);
     }
     rvsp_csr_destroy(&a); free(b); free(out); free(ref);
     return 0;

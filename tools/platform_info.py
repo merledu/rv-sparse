@@ -13,6 +13,8 @@ import re
 import subprocess
 import sys
 
+if sys.version_info < (3, 9): raise SystemExit("platform inventory requires Python 3.9+")
+
 ENVIRONMENT = ("OMP_NUM_THREADS", "OMP_DYNAMIC", "OMP_THREAD_LIMIT", "OMP_PROC_BIND",
                "OMP_PLACES", "GOMP_CPU_AFFINITY", "ASAN_OPTIONS", "QEMU_CPU")
 REPO = Path(__file__).resolve().parents[1]
@@ -66,6 +68,9 @@ def collect(root=Path("/"), runner=run_command):
     for index in sorted((base / "cpu0/cache").glob("index*"))[:16]:
         for name in ("level", "type", "size", "shared_cpu_list", "coherency_line_size"):
             controls[str(index.relative_to(root) / name)] = read_text(index / name, 4096)
+    for zone in sorted((root / "sys/class/thermal").glob("thermal_zone*"))[:32]:
+        for name in ("type", "temp"):
+            controls[str(zone.relative_to(root) / name)] = read_text(zone / name, 4096)
     revision = commands["git_revision"].get("stdout") if commands["git_revision"].get("returncode") == 0 else None
     origin = "git" if revision else "unknown"
     exported = read_text(REPO / "SOURCE_REVISION", 4096).get("text", "").strip()

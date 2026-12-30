@@ -13,7 +13,7 @@ algorithm IDs while adding explicit extensions.
 | SpGEMM FP32 | Preserved scalar/indexed/contiguous/adaptive kernels; new VLA LMUL 1/2/4, hash, mixed hash, heap and row-local accumulation |
 | SpGEMM FP64 | Reusable scalar hash; preserved legacy scalar one-shot path |
 | Repeated execution | Cached symbolic structure, checked scratch, optional bound values-only output |
-| Dispatch | 16 stable SpGEMM IDs including explicit AUTO, operation-scoped SpMM registry, queryable selection/reason and structural statistics |
+| Dispatch | 17 stable SpGEMM IDs including explicit AUTO, operation-scoped SpMM registry, queryable selection/reason and structural statistics |
 | Parallelism | Optional OpenMP, work-based row cuts, private scratch, reduced-team correctness |
 | Formats | CSR, COO import, CSC/transpose, rectangular BSR, SELL-C-sigma and ELL |
 | SpMV/SpMM | CSR FP32/FP64 scalar and RVV; scalar FP32 BSR and SELL/ELL SpMV |
@@ -83,6 +83,8 @@ and changes A's values without repeating analysis or index copies.
 * [Formats/conversion](docs/formats.md), [precision](docs/precision.md), [SpMV/SpMM](docs/sparse_operations.md)
 * [Portable benchmark, confidence intervals, tuning and conversion costs](bench/PERFORMANCE.md)
 * [Review workflow and native RVV validation handoff](docs/native_rvv_validation.md)
+* [Profile-driven platform checks and benchmarks](docs/platform_benchmarks.md), [read-only platform inventory](docs/platform_info.md)
+* [Compact-span / heap candidate](docs/span_heap.md)
 * [Original raw-kernel/Matrix Market benchmark](bench/README.md)
 * [Audit](docs/engineering_audit.md), [commit history](docs/commit_history.md)
 

@@ -67,11 +67,11 @@ static void exercise(rvsp_backend_t backend)
 int main(void)
 {
     CHECK((int)RVSP_SPMM_ALGO_ROWPAIR_F32 == 1);
-    CHECK(rvsp_spmm_kernel_count() == 1);
+    CHECK(rvsp_spmm_kernel_count() >= 1);
     const rvsp_spmm_kernel_info_t *info = rvsp_spmm_kernel_info(0);
     CHECK(info && !strcmp(info->name, "rvv_spmm_rowpair_f32"));
     CHECK(!strcmp(info->executor, "rvsp_spmm_rowpair_rvv_f32"));
-    CHECK(!rvsp_spmm_kernel_info(1));
+    CHECK(!rvsp_spmm_kernel_info(rvsp_spmm_kernel_count()));
     CHECK(!rvsp_spmm_kernel_available((rvsp_spmm_algo_t)999));
     CHECK(rvsp_spmm_kernel_available(RVSP_SPMM_ALGO_ROWPAIR_F32) == rvsp_rvv_available());
     CHECK(rvsp_spmm_csr_rowpair_f32(NULL, NULL, 0, 0, NULL, 0, RVSP_BACKEND_SCALAR) == RVSP_ERROR_NULL_POINTER);
