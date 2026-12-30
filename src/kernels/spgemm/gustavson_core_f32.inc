@@ -30,6 +30,9 @@ void RVSP_NUMERIC_FN(
 {
     for (int32_t row = 0; row < a_rows; row++)
     {
+        /* Empty B can use NULL col/value arrays; never form NULL + 0. */
+        if (c_row_ptr[row] == c_row_ptr[row + 1])
+            continue;
         const int32_t a_start = a_row_ptr[row];
         const int32_t a_end = a_row_ptr[row + 1];
 

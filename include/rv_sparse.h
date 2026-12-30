@@ -47,6 +47,9 @@ extern "C"
 
     rvsp_status_t rvsp_csr_validate(const rvsp_csr_matrix_t *A);
 
+    /* Also checks strictly ascending, unique columns in each row. */
+    rvsp_status_t rvsp_csr_validate_canonical(const rvsp_csr_matrix_t *A);
+
     void rvsp_csr_destroy(rvsp_csr_matrix_t *A);
 
     /*

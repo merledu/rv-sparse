@@ -42,10 +42,8 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
      * The kernel assumes canonical CSR, so validate it once before entering
      * the unchecked hot path.
      */
-    if (rvsp_csr_check(A->rows, A->cols, A->row_ptr, A->col_idx, NULL)
-            != RVSP_CSR_OK ||
-        rvsp_csr_check(B->rows, B->cols, B->row_ptr, B->col_idx, NULL)
-            != RVSP_CSR_OK)
+    if (rvsp_csr_validate_canonical(A) != RVSP_SUCCESS ||
+        rvsp_csr_validate_canonical(B) != RVSP_SUCCESS)
     {
         return RVSP_ERROR_INVALID_CSR;
     }
@@ -152,6 +150,22 @@ rvsp_status_t rvsp_spgemm_csr(const rvsp_csr_matrix_t *A,
         input_dtype = options->input_dtype;
         output_dtype = options->output_dtype;
     }
+
+    if (C == A || C == B)
+        return RVSP_ERROR_INVALID_ARGUMENT;
+
+    rvsp_status_t status = rvsp_csr_validate_canonical(A);
+    if (status != RVSP_SUCCESS)
+        return status;
+    status = rvsp_csr_validate_canonical(B);
+    if (status != RVSP_SUCCESS)
+        return status;
+    if (A->cols != B->rows)
+        return RVSP_ERROR_INVALID_ARGUMENT;
+    if (A->dtype != input_dtype || B->dtype != input_dtype ||
+        (input_dtype == RVSP_DTYPE_INT8 ? output_dtype != RVSP_DTYPE_INT32
+                                     : output_dtype != input_dtype))
+        return RVSP_ERROR_UNSUPPORTED_DTYPE;
 
     /*
      * The fp32 scalar backends use the same implementation. The unroll option

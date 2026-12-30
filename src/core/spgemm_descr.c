@@ -141,7 +141,8 @@ static rvsp_status_t check_operand(const rvsp_csr_matrix_t *M)
         return RVSP_ERROR_NULL_POINTER;
     }
 
-    if (M->row_ptr == NULL || M->col_idx == NULL || M->values == NULL)
+    if (M->row_ptr == NULL ||
+        (M->nnz > 0 && (M->col_idx == NULL || M->values == NULL)))
     {
         return RVSP_ERROR_NULL_POINTER;
     }
@@ -151,7 +152,8 @@ static rvsp_status_t check_operand(const rvsp_csr_matrix_t *M)
         return RVSP_ERROR_UNSUPPORTED_DTYPE;
     }
 
-    if (M->rows <= 0 || M->cols <= 0 || M->nnz < 0)
+    if (M->rows < 0 || M->cols < 0 || M->nnz < 0 ||
+        M->format != RVSP_FORMAT_CSR)
     {
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
@@ -187,6 +189,13 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
+    status = rvsp_csr_validate_canonical(A);
+    if (status != RVSP_SUCCESS)
+        return status;
+    status = rvsp_csr_validate_canonical(B);
+    if (status != RVSP_SUCCESS)
+        return status;
+
     /* Re-estimating discards any structure from a previous call. */
     free(descr->c_row_ptr);
     free(descr->op_counts);
@@ -200,7 +209,7 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     int32_t *c_row_ptr =
         (int32_t *)calloc((size_t)A->rows + 1, sizeof(int32_t));
     int64_t *op_counts =
-        (int64_t *)malloc((size_t)A->rows * sizeof(int64_t));
+        (int64_t *)malloc((size_t)(A->rows > 0 ? A->rows : 1) * sizeof(int64_t));
 
     if (count_ws == NULL || c_row_ptr == NULL || op_counts == NULL)
     {
@@ -270,6 +279,9 @@ rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
+    if (C == A || C == B)
+        return RVSP_ERROR_INVALID_ARGUMENT;
+
     rvsp_status_t status = check_operand(A);
     if (status != RVSP_SUCCESS)
     {
@@ -292,7 +304,8 @@ rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
-    if (C->row_ptr == NULL || C->col_idx == NULL || C->values == NULL)
+    if (C->row_ptr == NULL ||
+        (descr->c_nnz > 0 && (C->col_idx == NULL || C->values == NULL)))
     {
         return RVSP_ERROR_NULL_POINTER;
     }
@@ -327,7 +340,7 @@ rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
 
     /* Skip the fill when this same output buffer already holds the structure.
      * The caller signals a replaced buffer via rvsp_spgemm_invalidate_structure. */
-    if (descr->filled_into != C->col_idx)
+    if (descr->c_nnz > 0 && descr->filled_into != C->col_idx)
     {
         memset(ws.mark, 0, (size_t)descr->b_cols * sizeof(uint8_t));
 
