@@ -78,6 +78,7 @@ wide-offset, FMA and reduction instructions in isolated vector objects.
 
 CI covers GCC/Clang, debug sanitizers, release, OpenMP and these functional
 RVV configurations. Allocation fault injection runs on CMake Linux through
-GNU ld wrappers for malloc/calloc/realloc, checking every library failure point
-and cleanup under ASan/UBSan. Unsupported fault-injection environments report
+GNU ld wrappers for malloc/calloc/realloc. Tested paths include descriptor
+analysis, modern/legacy one-shot multiplication, forward/reverse conversions,
+and SELL validation, with cleanup checked under ASan/UBSan. Unsupported environments report
 SKIP (exit 77). Performance is deliberately outside generic CI.
