@@ -41,6 +41,8 @@ const char *rvsp_status_to_string(rvsp_status_t status)
         return "index capacity exceeded";
     case RVSP_ERROR_INSUFFICIENT_WORKSPACE:
         return "insufficient workspace";
+    case RVSP_ERROR_NUMERIC_OVERFLOW:
+        return "numeric result out of range";
     default:
         return "unknown error";
     }

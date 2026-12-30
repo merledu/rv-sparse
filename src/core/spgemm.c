@@ -222,6 +222,11 @@ rvsp_status_t rvsp_spgemm_csr(const rvsp_csr_matrix_t *A,
         A->dtype == RVSP_DTYPE_INT8 &&
         B->dtype == RVSP_DTYPE_INT8)
     {
+        /* Preserved legacy RVV INT8 has int32 accumulators. Only expose it
+         * when a conservative per-column bound proves additions cannot wrap. */
+        for (int32_t r = 0; r < A->rows; ++r)
+            if (A->row_ptr[r + 1] - A->row_ptr[r] > INT32_MAX / 16384)
+                return RVSP_ERROR_UNSUPPORTED_BACKEND;
         return rvsp_spgemm_csr_rvv_i8_indexed_marked(A, B, C);
     }
 

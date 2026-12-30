@@ -36,8 +36,13 @@ hash traffic or measured memory bandwidth.
 
 ## INT8 overflow contract
 
-INT8 support is inherited from the original one-shot kernels. Widened scalar
-accumulation and explicit output-range validation are tracked as correctness
-requirements; callers must never infer saturating or modular arithmetic.
+INT8 support is inherited from the original one-shot kernels. The scalar path
+now accumulates in INT64 and checks INT32 output range, returning
+`RVSP_ERROR_NUMERIC_OVERFLOW` on failure. It preserves legacy zero pruning.
+The old RVV prototype is exposed only when fan-in <= floor(INT32_MAX/16384)
+proves its INT32 accumulator safe for all INT8 values. Larger fan-in returns
+UNSUPPORTED_BACKEND; use scalar widened accumulation. Raw internal prototypes
+remain research entry points with caller-enforced bounds. There is no saturating
+or modular arithmetic contract.
 Reduced precision RVV kernels need separate feature detection and validation
 before being exposed as new implementations.
