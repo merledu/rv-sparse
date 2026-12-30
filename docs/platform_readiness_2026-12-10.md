@@ -41,10 +41,12 @@ SpMM preservation tests permit additive entries while pinning the old identity.
 Toolchains used here: WSL2 Ubuntu GCC 13.3, Clang 18.1.3, QEMU 8.2.2,
 CMake 3.28.3, Python 3.12.3; Windows MSYS2 UCRT GCC 16.2. Release validation
 trees use -Werror; the profile runner itself preserves ordinary warnings for
-portability. Python discovery passed 24 tests, including schema rejection,
+portability. Initial Python discovery passed 24 tests, including schema rejection,
 metadata failures, revision precedence, no-action plan, failure packaging and
 blocking all timings after failed correctness. RISC-V assembly inspection
 counted 37 scalar and 11 vector objects without vector leakage into the core.
+The final fingerprint regression brings Python discovery to 25 passing tests;
+the affected inventory/runner CTest entries were rerun after that correction.
 
 The guarded CLI width query returned 128/256/512 as configured under QEMU and
 null with V disabled. It measures the calling thread's width, not availability
@@ -59,7 +61,8 @@ were explicitly skipped on the host. It produced a result archive excluding
 build products, with command logs, raw samples, summaries, fingerprints and
 file checksums. Quick timings are workflow smoke data, not performance evidence.
 The test ran before the source checkpoint was committed, with dirty-state
-provenance retained; its frozen code inputs match the delivered checkpoint.
+provenance retained; its library/profile inputs match delivery, with the later
+fingerprint utility correction documented below.
 
 A Git source archive of `284f464` was extracted into a new directory without
 its own `.git`. Its own runner built/tests natively in check mode and passed
@@ -73,6 +76,8 @@ orders. Source hashing now explicitly sorts POSIX relative names, with a
 mixed-case/CRLF regression tested on both systems. This changes the utility/test
 source fingerprint; it does not change the library/profile inputs. Final
 delivery verification compares that corrected fingerprint across both hosts.
+Windows and Linux now both report
+`eaad890d284b8bcc6a3ff3f6e924210d22833edfb784517ef51366b35f377a5e`.
 
 ## Handoff
 

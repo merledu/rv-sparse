@@ -6,7 +6,7 @@ main. Each subject summarizes the corresponding coherent change. The
 [engineering report](engineering_report.md) groups the resulting capabilities
 and links to validation, raw performance evidence and remaining work.
 
-This checkpoint lists **57 commits**, through `284f464485301bcc858beb5b42190d3e4e2ef7a2`.
+This checkpoint lists **59 commits**, through `5bb9f91ecb0b94f10ed2501e17718bcf02a895d9`.
 The final commit that records this history is identified in the delivery
 message; a file cannot include its own commit hash before that commit exists.
 
@@ -69,6 +69,8 @@ message; a file cannot include its own commit hash before that commit exists.
 | 55 | `41be130feaf5a81881bc40d23a7bd14f1b245a08` | fix(bench): preserve exported source revision and optional metadata failures |
 | 56 | `b5b681682065ffd8d2c4e88110f53f76cda410de` | feat(platform): capture bounded read-only machine and source inventory |
 | 57 | `284f464485301bcc858beb5b42190d3e4e2ef7a2` | feat(platform): add native X60 profiles and benchmark evidence bundles |
+| 58 | `07628c898fac7011941e3116a3685c22435c0fcc` | docs(platform): record X60 handoff validation and complete local history |
+| 59 | `5bb9f91ecb0b94f10ed2501e17718bcf02a895d9` | fix(platform): canonicalize source fingerprint ordering across hosts |
 
 To obtain every commit including the final history-recording commit:
 
