@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "capabilities": {
+    "rvv_compiled": 0,
+    "rvv_usable": 0,
+    "openmp": 1,
+    "max_threads": 8
+  },
+  "skipped": [],
+  "recommendations": [
+    {
+      "case": "blocks",
+      "dtype": "f32",
+      "mode": "numeric",
+      "algorithm": "auto",
+      "threads": 8,
+      "median_s": 1.07616999998e-05,
+      "latency_ci95": [
+        1.0110849999e-05,
+        1.83241999991e-05
+      ],
+      "status": "candidate with smallest measured median; validate on held-out native workloads"
+    },
+    {
+      "case": "collision",
+      "dtype": "f32",
+      "mode": "numeric",
+      "algorithm": "scalar",
+      "threads": 4,
+      "median_s": 9.97745999996e-05,
+      "latency_ci95": [
+        7.04229000007e-05,
+        0.000186037500001
+      ],
+      "status": "candidate with smallest measured median; validate on held-out native workloads"
+    },
+    {
+      "case": "hypersparse",
+      "dtype": "f32",
+      "mode": "numeric",
+      "algorithm": "scalar",
+      "threads": 8,
+      "median_s": 4.49169999968e-06,
+      "latency_ci95": [
+        4.41834999947e-06,
+        6.21499999909e-06
+      ],
+      "status": "candidate with smallest measured median; validate on held-out native workloads"
+    },
+    {
+      "case": "longtail",
+      "dtype": "f32",
+      "mode": "numeric",
+      "algorithm": "auto",
+      "threads": 8,
+      "median_s": 1.66741499982e-05,
+      "latency_ci95": [
+        1.58583499996e-05,
+        0.000540402499999
+      ],
+      "status": "candidate with smallest measured median; validate on held-out native workloads"
+    },
+    {
+      "case": "uniform",
+      "dtype": "f32",
+      "mode": "numeric",
+      "algorithm": "scalar",
+      "threads": 8,
+      "median_s": 1.81499999997e-05,
+      "latency_ci95": [
+        1.51708499999e-05,
+        0.0016821108
+      ],
+      "status": "candidate with smallest measured median; validate on held-out native workloads"
+    }
+  ],
+  "separate_build_grid": [
+    {
+      "id": "vla-min-4-unroll-0",
+      "flags": [
+        "-DRVSP_VLA_MIN=4",
+        "-DRVSP_SCALAR_UNROLL=0"
+      ]
+    },
+    {
+      "id": "vla-min-4-unroll-4",
+      "flags": [
+        "-DRVSP_VLA_MIN=4",
+        "-DRVSP_SCALAR_UNROLL=4"
+      ]
+    },
+    {
+      "id": "vla-min-4-unroll-8",
+      "flags": [
+        "-DRVSP_VLA_MIN=4",
+        "-DRVSP_SCALAR_UNROLL=8"
+      ]
+    },
+    {
+      "id": "vla-min-8-unroll-0",
+      "flags": [
+        "-DRVSP_VLA_MIN=8",
+        "-DRVSP_SCALAR_UNROLL=0"
+      ]
+    },
+    {
+      "id": "vla-min-8-unroll-4",
+      "flags": [
+        "-DRVSP_VLA_MIN=8",
+        "-DRVSP_SCALAR_UNROLL=4"
+      ]
+    },
+    {
+      "id": "vla-min-8-unroll-8",
+      "flags": [
+        "-DRVSP_VLA_MIN=8",
+        "-DRVSP_SCALAR_UNROLL=8"
+      ]
+    },
+    {
+      "id": "vla-min-16-unroll-0",
+      "flags": [
+        "-DRVSP_VLA_MIN=16",
+        "-DRVSP_SCALAR_UNROLL=0"
+      ]
+    },
+    {
+      "id": "vla-min-16-unroll-4",
+      "flags": [
+        "-DRVSP_VLA_MIN=16",
+        "-DRVSP_SCALAR_UNROLL=4"
+      ]
+    },
+    {
+      "id": "vla-min-16-unroll-8",
+      "flags": [
+        "-DRVSP_VLA_MIN=16",
+        "-DRVSP_SCALAR_UNROLL=8"
+      ]
+    }
+  ],
+  "note": "No AUTO policy or existing kernel is modified. Compile-time grid is proposed, not measured."
+}
