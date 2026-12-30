@@ -1,6 +1,7 @@
 #include "mtx_to_csr_formatter.h"
 #include "vec.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,23 +38,27 @@ static void skip_comments(FILE *fin, char *buf, int bufsz) {
 // (no values, only structure) and whether it is "symmetric".
 // Returns 1 on success, 0 if the banner is missing or malformed.
 static int parse_banner(const char *buf, int *is_pattern, int *is_symmetric) {
-  char object[64], format[64], field[64], symmetry[64];
-  *is_pattern = 0;
-  *is_symmetric = 0;
+  char magic[64], object[64], format[64], field[64], symmetry[64], extra;
+  if (sscanf(buf, "%63s %63s %63s %63s %63s %c", magic, object, format, field,
+             symmetry, &extra) != 5 ||
+      strcmp(magic, "%%MatrixMarket") != 0) {
+    return 0;
+  }
 
-  // banner must start with %%MatrixMarket
-  if (strncmp(buf, "%%MatrixMarket", 14) != 0) {
+  char *keywords[] = {object, format, field, symmetry};
+  for (size_t i = 0; i < sizeof(keywords) / sizeof(keywords[0]); ++i) {
+    for (char *p = keywords[i]; *p; ++p) {
+      *p = (char)tolower((unsigned char)*p);
+    }
+  }
+
+  *is_pattern = strcmp(field, "pattern") == 0;
+  *is_symmetric = strcmp(symmetry, "symmetric") == 0;
+  if (strcmp(object, "matrix") != 0 || strcmp(format, "coordinate") != 0 ||
+      (!*is_pattern && strcmp(field, "real") != 0 &&
+       strcmp(field, "integer") != 0) ||
+      (!*is_symmetric && strcmp(symmetry, "general") != 0)) {
     return 0;
-  }
-  if (sscanf(buf, "%%%%MatrixMarket %63s %63s %63s %63s", object, format, field,
-             symmetry) < 4) {
-    return 0;
-  }
-  if (strcmp(field, "pattern") == 0) {
-    *is_pattern = 1;
-  }
-  if (strcmp(symmetry, "symmetric") == 0) {
-    *is_symmetric = 1;
   }
   return 1;
 }
@@ -164,15 +169,19 @@ struct CSR assemble_csr_matrix(const char *filePath) {
 
   // -- step 1: parse the %%MatrixMarket banner from the very first line --
   int is_pattern = 0, is_symmetric = 0;
-  if (fgets(buffer, sizeof(buffer), fin) != NULL) {
-    parse_banner(buffer, &is_pattern, &is_symmetric);
+  if (fgets(buffer, sizeof(buffer), fin) == NULL ||
+      !parse_banner(buffer, &is_pattern, &is_symmetric)) {
+    fprintf(stderr, "assemble_csr_matrix: invalid or unsupported banner\n");
+    fclose(fin);
+    return matrix;
   }
 
   // -- step 2: skip remaining comment lines, land on the dimensions line --
   skip_comments(fin, buffer, sizeof(buffer));
 
   int M, N, L;
-  if (sscanf(buffer, "%d %d %d", &M, &N, &L) != 3) {
+  if (sscanf(buffer, "%d %d %d", &M, &N, &L) != 3 || M <= 0 ||
+      N <= 0 || L < 0 || (is_symmetric && M != N)) {
     fprintf(stderr, "assemble_csr_matrix: failed to read dimensions\n");
     fclose(fin);
     return matrix;
