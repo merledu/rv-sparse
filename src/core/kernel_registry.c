@@ -49,6 +49,8 @@ static const rvsp_kernel_entry_t kernels[] = {
       RVSP_DTYPE_FP32, "rv64gcv", "4096-column local SPA / RVV m1", 1, THREADS}, NULL, RVV_FN(rvsp_window_rvv_numeric_f32), rvsp_window_workspace},
     {{RVSP_SPGEMM_ALGO_WINDOW_ASM, "rvv_window_asm_f32", "SpGEMM", RVSP_FORMAT_CSR,
       RVSP_DTYPE_FP32, "rv64gcv", "4096-column local SPA / explicit RVV asm", 1, THREADS}, NULL, RVV_FN(rvsp_window_asm_numeric_f32), rvsp_window_workspace},
+    {{RVSP_SPGEMM_ALGO_SPAN_HEAP, "scalar_span_heap_f32", "SpGEMM", RVSP_FORMAT_CSR,
+      RVSP_DTYPE_FP32, "scalar", "row-relative compact SPA or preserved heap", 0, THREADS}, NULL, rvsp_span_heap_numeric_f32, rvsp_span_heap_workspace},
 };
 
 size_t rvsp_spgemm_kernel_count(void)

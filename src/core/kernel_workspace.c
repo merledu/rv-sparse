@@ -2,6 +2,28 @@
  * SPDX-License-Identifier: GPL-3.0-only
  * Registry-owned workspace contracts. New sparse executors must supply one. */
 #include "kernel_registry.h"
+rvsp_status_t rvsp_span_heap_workspace(const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b,
+    const int32_t *crp, int32_t max_row, size_t *bytes, size_t *capacity)
+{
+    (void)crp; (void)max_row;
+    *capacity = 4096; *bytes = sizeof(float);
+    for (int32_t r = 0; r < a->rows; ++r) {
+        int32_t low = INT32_MAX, high = -1;
+        for (int32_t ap = a->row_ptr[r]; ap < a->row_ptr[r + 1]; ++ap) {
+            int32_t k = a->col_idx[ap], first = b->row_ptr[k], stop = b->row_ptr[k + 1];
+            if (first == stop) continue;
+            if (b->col_idx[first] < low) low = b->col_idx[first];
+            if (b->col_idx[stop - 1] > high) high = b->col_idx[stop - 1];
+        }
+        if (high < 0) continue;
+        int64_t span = (int64_t)high - low + 1;
+        size_t need = span <= 4096 ? (size_t)span * sizeof(float) :
+            rvsp_heap_workspace_bytes(a->row_ptr[r + 1] - a->row_ptr[r]);
+        if (!need || need > (size_t)PTRDIFF_MAX) return RVSP_ERROR_INDEX_OVERFLOW;
+        if (need > *bytes) *bytes = need;
+    }
+    return RVSP_SUCCESS;
+}
 rvsp_status_t rvsp_window_workspace(const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b,
     const int32_t *crp, int32_t max_row, size_t *bytes, size_t *capacity)
 {

@@ -52,4 +52,8 @@ void rvsp_window_rvv_numeric_f32(const rvsp_csr_matrix_t *, const rvsp_csr_matri
     rvsp_csr_matrix_t *, void *, size_t);
 void rvsp_window_asm_numeric_f32(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
     rvsp_csr_matrix_t *, void *, size_t);
+rvsp_status_t rvsp_span_heap_workspace(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
+    const int32_t *, int32_t, size_t *, size_t *);
+void rvsp_span_heap_numeric_f32(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
+    rvsp_csr_matrix_t *, void *, size_t);
 #endif

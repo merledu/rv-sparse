@@ -75,6 +75,13 @@
       "isa": "rv64gcv",
       "name": "rvv_window_asm_f32"
     },
+    "16": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_SPAN_HEAP",
+      "executor": "NULL,rvsp_span_heap_numeric_f32",
+      "isa": "scalar",
+      "name": "scalar_span_heap_f32"
+    },
     "2": {
       "dtype": "RVSP_DTYPE_FP32",
       "enum": "RVSP_SPGEMM_ALGO_CONTIG",
@@ -150,6 +157,7 @@
     "src/kernels/spgemm/accum_row_auto_f32.c": "279cedfbd414a124cacecec9142e47c764e3a11f1fa85c3384eda91b54f1547b",
     "src/kernels/spgemm/accum_rvv_f32.c": "834d3a86259597a9a91e467b1c1626f04882494c5a59e596e0a457eb8f2267d4",
     "src/kernels/spgemm/accum_scalar_f32.c": "23eac43178e898e6300cb8dfdf8f81064e01d4132f6e6a3300983fab0f09dd38",
+    "src/kernels/spgemm/accum_span_heap_f32.c": "9b98a02c9d8f40be55d35d958069e74eeb2a484bd9e2a95ec2aa4b50047ebd39",
     "src/kernels/spgemm/accum_vla_m1_f32.c": "61402766fe05b3a0ba34753d62243aaba242df064a44b4dd48bb6fb8591bf888",
     "src/kernels/spgemm/accum_vla_m2_f32.c": "f2a03995e3114c69cd9995739a64868d4b401ae9c0aaf2fe4916d55145016145",
     "src/kernels/spgemm/accum_vla_m4_f32.c": "272eb48f03cf6145089790231d77227724d5346f5de1b5691a4725f21d571d11",
