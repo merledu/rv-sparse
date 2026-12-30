@@ -1,0 +1,475 @@
+{
+  "date": "2026-12-30",
+  "repository": "merledu/rv-sparse",
+  "reviewed_against": "769d55ebc0a95a678787e7edc6142a7b1a7a1753",
+  "method": "Static review; patch applicability is not acceptance or functional verification.",
+  "pull_requests": [
+    {
+      "number": 92,
+      "title": "Fix memory leak when reusing SpGEMM output",
+      "url": "https://github.com/merledu/rv-sparse/pull/92",
+      "head": "30f453c29bc9499c5a2ef6458aa8b8df5b2cb0d0",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Needs changes",
+      "note": "Reads uninitialized output ownership in existing callers; resolve initialization/replacement contract first.",
+      "patch_applies_to_769d55e": false,
+      "changed_files": [
+        "src/core/spgemm.c",
+        "tests/legacy/test_spgemm_csr_f32.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 89,
+      "title": "fix(tools): validate Matrix Market banner and dimensions (#80)",
+      "url": "https://github.com/merledu/rv-sparse/pull/89",
+      "head": "69fceb6cf22d5586728231ae56d64ee57d1eaebb",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Prefer #87",
+      "note": "Overlaps banner fix #87; still accepts rectangular symmetric matrices and unknown symmetry keywords.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "tests/test_mtx_banner.c",
+        "tools/src/mtx_to_csr_formatter.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 88,
+      "title": "bench: bootstrap tuned variants even when their median ties the baseline",
+      "url": "https://github.com/merledu/rv-sparse/pull/88",
+      "head": "13d19fe3437c8f94a8d904615fc55a8cca7f8868",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Fixes tied-median reference identity; integrate jointly with #66/#76 and update test fixture status fields.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "bench/analyze.py",
+        "bench/test_analyze.py"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 87,
+      "title": "tools: validate Matrix Market headers and handle mixed-case keywords",
+      "url": "https://github.com/merledu/rv-sparse/pull/87",
+      "head": "ab655a7489598dcabc81649576da27faf546d057",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Preferred banner validation; combine coordinate bounds from #49 and preserve intended skew support from #47.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "tests/test_mtx_header.c",
+        "tools/src/mtx_to_csr_formatter.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 86,
+      "title": "bench: retain previous measurements when a rerun fails",
+      "url": "https://github.com/merledu/rv-sparse/pull/86",
+      "head": "60d3f1a11fa3a7a7e1e58f8eb40d7b3b4746f0a8",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Preserves prior CSV rows until a rerun succeeds; regression-test interrupted and failed replacements.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "bench/README.md",
+        "bench/run_bench.sh"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 85,
+      "title": "Fix invalid CSR datatype validation",
+      "url": "https://github.com/merledu/rv-sparse/pull/85",
+      "head": "b00fccf3fb51ef0e49e1fda8440ee62daf03a0d5",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Covered / adapt tests",
+      "note": "Our validators already reject unsupported dtypes. Test files overlap #75 and pin old version/empty semantics.",
+      "patch_applies_to_769d55e": false,
+      "changed_files": [
+        "src/core/matrix.c",
+        "tests/test_csr_validate.c",
+        "tests/test_error.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 83,
+      "title": "bench: validate and run the matrix requested by ONLY_MTX",
+      "url": "https://github.com/merledu/rv-sparse/pull/83",
+      "head": "eca8b5d580c2f627219ba8f8a626eb40d24c06c0",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Consistent ONLY_MTX preflight/sweep and extracted-directory lookup; test both layouts and missing files.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "bench/README.md",
+        "bench/run_bench.sh"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 82,
+      "title": "bench: handle filtered sweeps in the speedup plots",
+      "url": "https://github.com/merledu/rv-sparse/pull/82",
+      "head": "46a2c706e62dfab324c19fc8d1fcdf75ea774cad",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Handles filtered/empty validated plot inputs; keep plotting dependencies and skipped tests explicit.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "bench/plots/speedup_oprow.py",
+        "bench/plots/speedup_overview.py",
+        "tests/test_benchmark_plots.py"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 81,
+      "title": "bench: include the baseline when running --kernels autovec",
+      "url": "https://github.com/merledu/rv-sparse/pull/81",
+      "head": "783bb76c7f1f612d5d4311e29068b2dc0302025e",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Includes the tagged scalar baseline for an autovec filter; coordinate with analyzer baseline selection #76.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "bench/run_bench.sh"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 79,
+      "title": "fix(spgemm): honor options dtypes on RVV dispatch path",
+      "url": "https://github.com/merledu/rv-sparse/pull/79",
+      "head": "04adb575efb3575784e8b71599b7646ad333662e",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Covered",
+      "note": "Our dispatch already validates options against actual input dtypes and checks requested output combinations.",
+      "patch_applies_to_769d55e": false,
+      "changed_files": [
+        "src/core/spgemm.c",
+        "tests/test_spgemm_dispatch_dtypes.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 77,
+      "title": "Allow empty CSR operands and products without dummy arrays",
+      "url": "https://github.com/merledu/rv-sparse/pull/77",
+      "head": "9e44438e045731b58d21bda739208a7886d7717b",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Covered / adapt",
+      "note": "Modern empty operands/products are supported; changes overlap core and protected kernel sources.",
+      "patch_applies_to_769d55e": false,
+      "changed_files": [
+        "include/rv_sparse.h",
+        "src/core/matrix.c",
+        "src/core/spgemm.c",
+        "src/core/spgemm_descr.c",
+        "src/kernels/spgemm/gustavson_core_f32.inc",
+        "src/kernels/spgemm/legacy/csr_spgemm_wrappers.c",
+        "tests/test_empty_csr.c"
+      ],
+      "protected_sources": [
+        "src/kernels/spgemm/gustavson_core_f32.inc",
+        "src/kernels/spgemm/legacy/csr_spgemm_wrappers.c"
+      ]
+    },
+    {
+      "number": 76,
+      "title": "bench: keep --baseline scalar_f32 from selecting autovec",
+      "url": "https://github.com/merledu/rv-sparse/pull/76",
+      "head": "44f11efc2fac4b66669588ac420ea706d25565a7",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Prefers the tagged scalar baseline over autovec; coordinate shared analyzer edits with #66/#88.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "bench/analyze.py",
+        "tests/test_analyze_baseline.py"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 75,
+      "title": "Add CSR validation tests including zero-NNZ cases",
+      "url": "https://github.com/merledu/rv-sparse/pull/75",
+      "head": "9fa097169be79c366df1c3e4b94117293e06d4b0",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Adapt tests",
+      "note": "Useful lifecycle coverage, but hardcoded 0.1.0 and empty-CSR expectations need updating; duplicate files in #85.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "tests/test_csr_validate.c",
+        "tests/test_error.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 74,
+      "title": "tools: fix genmat middle row for odd symmetric sizes",
+      "url": "https://github.com/merledu/rv-sparse/pull/74",
+      "head": "f828826127349fa19b4c7416f47812b259f273d1",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Correct middle index for odd symmetric matrices; add automated generator regressions before integration.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "tools/src/genmat.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 72,
+      "title": "tools: fix genmat nonzeros per row and seeding",
+      "url": "https://github.com/merledu/rv-sparse/pull/72",
+      "head": "64873cfde4556cf20c5e9650b6326139f1883921",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Corrects lognormal variance and seed stream; generated matrices change, so retain separate dataset identities.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "tools/src/genmat.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 70,
+      "title": "perf(rvv): avoid rescanning contiguous runs and use O(1) endpoint check in contig/adaptive",
+      "url": "https://github.com/merledu/rv-sparse/pull/70",
+      "head": "04ba90aaa0ae7114ec8a1b28ee85d24994913ff5",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Additive variant required",
+      "note": "Run scanning optimization must get separate sources/symbols/IDs under our preservation policy; retain RVV and native checks.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "src/kernels/spgemm/accum_adaptive_f32.c",
+        "src/kernels/spgemm/accum_contig_f32.c",
+        "tests/test_spgemm_contig_spans_f32.c"
+      ],
+      "protected_sources": [
+        "src/kernels/spgemm/accum_adaptive_f32.c",
+        "src/kernels/spgemm/accum_contig_f32.c"
+      ]
+    },
+    {
+      "number": 68,
+      "title": "fix(make): fall back to qemu-riscv64 and use -cpu max for riscv tests",
+      "url": "https://github.com/merledu/rv-sparse/pull/68",
+      "head": "2bce2e2738433f9da8aa49d1ceb31d635f678878",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Adapt emulator policy",
+      "note": "Executable fallback is useful; keep an explicit RV64GCV/VLEN CPU instead of broad -cpu max for portability validation.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "Makefile"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 66,
+      "title": "bench: leave speedups blank when a correctness check fails",
+      "url": "https://github.com/merledu/rv-sparse/pull/66",
+      "head": "da42276486e1d71d305bd665a79ec5192ddaa0da",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Suppresses comparisons involving failed results; combine legacy analyzer fixes and their regressions.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "bench/README.md",
+        "bench/analyze.py",
+        "tests/test_analyze.py"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 64,
+      "title": "fix(descr): reject aliased output and workspace buffers in rvsp_spgemm_compute",
+      "url": "https://github.com/merledu/rv-sparse/pull/64",
+      "head": "6b2eb37f81eec9095583222733a7d4dd89ab5a2c",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Adapt to current API",
+      "note": "Buffer-overlap rejection is useful; port for FP32/FP64, sized workspace, cached/bound output and existing struct-alias checks.",
+      "patch_applies_to_769d55e": false,
+      "changed_files": [
+        "src/core/spgemm_descr.c",
+        "tests/test_spgemm_descr_alias_f32.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 63,
+      "title": "Fix rvsp_spgemm_csr when the output is also an input",
+      "url": "https://github.com/merledu/rv-sparse/pull/63",
+      "head": "e4b0da690beeea98e229882e7faf46723e156719",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Ownership decision",
+      "note": "Borrowed input aliasing is addressed; owned arrays can become unreachable. Our current API requires vacant/disjoint output.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "src/core/spgemm.c",
+        "tests/test_spgemm_alias_f32.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 62,
+      "title": "tests: check C's structure across B widths and garbage workspaces",
+      "url": "https://github.com/merledu/rv-sparse/pull/62",
+      "head": "67d4c7fa27804e53488346342cad855afe80e242",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Independent reference across symbolic width boundaries and dirty scratch; extend to registry-selected executors where useful.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "tests/test_symbolic_widths_f32.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 55,
+      "title": "Check row_ptr against nnz in canonical CSR validation",
+      "url": "https://github.com/merledu/rv-sparse/pull/55",
+      "head": "d4caf104f11af0df399b7f9509fff50ac0c79563",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Incomplete fix / covered frontend",
+      "note": "Final row pointer equality does not bound interior offsets before column reads; our public canonical validation covers this case.",
+      "patch_applies_to_769d55e": false,
+      "changed_files": [
+        "bench/csr_check.c",
+        "src/core/spgemm.c",
+        "src/kernels/spgemm/rvsp_spgemm.h",
+        "src/kernels/spgemm/rvsp_support.c",
+        "tests/test_csr_validation.c"
+      ],
+      "protected_sources": [
+        "src/kernels/spgemm/rvsp_support.c"
+      ]
+    },
+    {
+      "number": 53,
+      "title": "examples: check rvsp_csr_create return status",
+      "url": "https://github.com/merledu/rv-sparse/pull/53",
+      "head": "25047585909e52c35cd988b412d5867113d7b650",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Useful example error handling; preserve current example/API behavior when applying.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "examples/spgemm_csr_descr_f32.c",
+        "examples/spgemm_csr_reuse_f32.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 51,
+      "title": "tests: cover csr create/validate and rvsp_spgemm_csr",
+      "url": "https://github.com/merledu/rv-sparse/pull/51",
+      "head": "990dc649c5a9c456cd749c918f77135d3aee4c2d",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Adapt tests",
+      "note": "Useful API checks; update error/empty contracts and use runtime RVV availability for mixed-ISA builds.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "tests/test_public_api_f32.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 50,
+      "title": "fix(make): use LTO-aware gcc-ar for the RISC-V target",
+      "url": "https://github.com/merledu/rv-sparse/pull/50",
+      "head": "deac768ae49f2d49332acf2554ff51fe63e9818a",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "LTO-aware cross gcc-ar is useful for Make builds; retain mixed-ISA no-LTO boundaries.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "Makefile"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 49,
+      "title": "fix(tools): reject Matrix Market entries outside the matrix size",
+      "url": "https://github.com/merledu/rv-sparse/pull/49",
+      "head": "282047c130e19c1df8ec09fe0745627fa4553921",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate",
+      "note": "Rejects out-of-range input coordinates before staging; combine with header/dimension validation.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "tests/test_mtx_loader.c",
+        "tools/src/mtx_to_csr_formatter.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 47,
+      "title": "tools: handle skew-symmetric Matrix Market files",
+      "url": "https://github.com/merledu/rv-sparse/pull/47",
+      "head": "693ad2ec07956b6161e2eed4820c1f78e1619b4a",
+      "base": "60177a516a57b9921f141e2303fa6f8eaa50d37d",
+      "review": "static",
+      "recommendation": "Candidate with validation",
+      "note": "Adds skew mirroring; coordinate header acceptance, rectangular rejection and diagonal validation with #87/#49.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "tests/test_mtx_to_csr.c",
+        "tools/src/mtx_to_csr_formatter.c"
+      ],
+      "protected_sources": []
+    },
+    {
+      "number": 43,
+      "title": "Tiling Work Update: `experiment/tiling-knobs`",
+      "url": "https://github.com/merledu/rv-sparse/pull/43",
+      "head": "f5ef58b6569965d0b5b4c9bea6f16e632dec79d7",
+      "base": "d1e8c3e61d75637f96c193d3bdbfa609cefe4a41",
+      "review": "static",
+      "recommendation": "Experimental / additive",
+      "note": "Keep tiling separate from old identities, guard int32 tile bounds, expose cursor workspace and qualify locality attribution.",
+      "patch_applies_to_769d55e": true,
+      "changed_files": [
+        "bench/RESULTS.md",
+        "bench/bench.c",
+        "bench/run_bench.sh",
+        "src/kernels/spgemm/gustavson_core_f32.inc",
+        "src/kernels/spgemm/rvsp_common.h",
+        "tools/src/genmat.c"
+      ],
+      "protected_sources": [
+        "src/kernels/spgemm/gustavson_core_f32.inc"
+      ]
+    }
+  ]
+}

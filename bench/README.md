@@ -1,5 +1,10 @@
 # Benchmark harness
 
+The original raw-kernel/Matrix Market harness below is preserved. For reusable
+descriptors, new hash/heap/AUTO kernels, randomized blocks, revision comparison
+and portable host builds, use [PERFORMANCE.md](PERFORMANCE.md). Keep numeric
+executor, raw-kernel and end-to-end results in separate groups.
+
 Times each SpGEMM kernel against a reference, checks every result, and appends
 one row per run to a CSV.
 

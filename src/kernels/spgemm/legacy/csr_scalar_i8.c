@@ -8,6 +8,7 @@
  */
 
 #include <stdint.h>
+#include <limits.h>
 #include <stdlib.h>
 
 #include "rv_sparse.h"
@@ -41,7 +42,9 @@ rvsp_status_t rvsp_spgemm_csr_scalar_i8_raw(int32_t a_rows, int32_t a_cols, int3
     }
 
     // Workspace shared by the symbolic and numeric passes, sized b_cols.
-    int32_t *acc = (int32_t *)malloc((size_t)b_cols * sizeof(int32_t));
+    /* Canonical INT8 contributions to one column are bounded by
+     * 16384 * INT32_MAX, which fits int64 even when int32 would overflow. */
+    int64_t *acc = (int64_t *)malloc((size_t)b_cols * sizeof(int64_t));
     int32_t *touched = (int32_t *)malloc((size_t)b_cols * sizeof(int32_t));
     uint8_t *mark = (uint8_t *)calloc((size_t)b_cols, sizeof(uint8_t));
     int32_t *c_row_ptr = (int32_t *)calloc((size_t)a_rows + 1, sizeof(int32_t));
@@ -170,11 +173,18 @@ rvsp_status_t rvsp_spgemm_csr_scalar_i8_raw(int32_t a_rows, int32_t a_cols, int3
         {
             int32_t col = touched[i];
 
+            if (acc[col] < INT32_MIN || acc[col] > INT32_MAX)
+            {
+                free(acc); free(touched); free(mark); free(c_row_ptr);
+                free(c_col_idx); free(c_values);
+                return RVSP_ERROR_NUMERIC_OVERFLOW;
+            }
+
             // Entries that numerically cancel to zero are not stored.
             if (acc[col] != 0)
             {
                 c_col_idx[dst] = col;
-                c_values[dst] = acc[col];
+                c_values[dst] = (int32_t)acc[col];
                 dst++;
             }
 

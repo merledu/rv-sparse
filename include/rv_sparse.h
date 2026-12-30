@@ -21,12 +21,24 @@ extern "C"
 #endif
 
 #define RVSP_VERSION_MAJOR 0
-#define RVSP_VERSION_MINOR 1
+#define RVSP_VERSION_MINOR 2
 #define RVSP_VERSION_PATCH 0
 
     const char *rvsp_get_version(void);
 
     const char *rvsp_status_to_string(rvsp_status_t status);
+
+    /* Immutable registry, including kernels unavailable on this host. */
+    size_t rvsp_spgemm_kernel_count(void);
+    const rvsp_kernel_info_t *rvsp_spgemm_kernel_info(size_t index);
+    int rvsp_spgemm_kernel_available(rvsp_spgemm_algo_t algo);
+    int rvsp_rvv_available(void);
+    rvsp_status_t rvsp_get_hardware_info(rvsp_hardware_info_t *info);
+    rvsp_status_t rvsp_spgemm_get_selected_kernel(rvsp_spgemm_descr_t descr,
+                                                 const rvsp_kernel_info_t **info,
+                                                 const char **reason);
+    rvsp_status_t rvsp_spgemm_get_stats(rvsp_spgemm_descr_t descr,
+                                       rvsp_spgemm_stats_t *stats);
 
     /*
      * CSR matrix lifecycle.
@@ -47,6 +59,9 @@ extern "C"
 
     rvsp_status_t rvsp_csr_validate(const rvsp_csr_matrix_t *A);
 
+    /* Also checks strictly ascending, unique columns in each row. */
+    rvsp_status_t rvsp_csr_validate_canonical(const rvsp_csr_matrix_t *A);
+
     void rvsp_csr_destroy(rvsp_csr_matrix_t *A);
 
     /*
@@ -54,11 +69,9 @@ extern "C"
      *
      *     C = A * B
      *
-     * Current implementation:
-     *     FP32 x FP32 -> FP32 scalar backend.
-     *
-     * Planned next target:
-     *     INT8 x INT8 -> INT32
+     * Modern FP32/FP64 CSR executors; scalar and RVV availability depends on
+     * precision and build. Legacy scalar INT8 -> INT32 is range checked.
+     * Inputs must be canonical; C must be vacant and disjoint from operands.
      */
     rvsp_status_t rvsp_spgemm_csr(
         const rvsp_csr_matrix_t *A,
@@ -95,6 +108,14 @@ extern "C"
     rvsp_status_t rvsp_spgemm_set_algo(rvsp_spgemm_descr_t descr,
                                     rvsp_spgemm_algo_t algo);
 
+    /* Numeric scratch budget. Set before work_estimation; SIZE_MAX is unlimited.
+     * Includes partition-local regions and worker padding. Does not limit
+     * retained output structure or temporary symbolic memory. */
+    rvsp_status_t rvsp_spgemm_set_workspace_limit(rvsp_spgemm_descr_t descr, size_t bytes);
+    /* Explicit team size, 1..1024, set before analysis. Default is 1.
+     * Builds without OpenMP reject requests greater than one. */
+    rvsp_status_t rvsp_spgemm_set_threads(rvsp_spgemm_descr_t descr, int threads);
+
     /*
     * Analyzes the structure of A and B and determines the structure of C.
     *
@@ -124,6 +145,22 @@ extern "C"
                                     rvsp_csr_matrix_t *C,
                                     void *workspace);
 
+    /* Preferred sized API. Rejects short or misaligned scratch before writing
+     * output. Scratch must be aligned for the result datatype (malloc suffices). */
+    rvsp_status_t rvsp_spgemm_compute_checked(rvsp_spgemm_descr_t descr,
+        const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B,
+        rvsp_csr_matrix_t *C, void *workspace, size_t workspace_bytes);
+
+    /* Optional values-only execution for stable output storage. Binding copies
+     * the analyzed structure once. Keep row_ptr/col_idx contents and lifetime
+     * unchanged until rebind/invalidate/reanalysis; values storage may change.
+     * compute_values_checked never writes row_ptr or col_idx, which may be
+     * made read-only. It rejects unbound/replaced index buffers. */
+    rvsp_status_t rvsp_spgemm_bind_output(rvsp_spgemm_descr_t descr, rvsp_csr_matrix_t *C);
+    rvsp_status_t rvsp_spgemm_compute_values_checked(rvsp_spgemm_descr_t descr,
+        const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B,
+        rvsp_csr_matrix_t *C, void *workspace, size_t workspace_bytes);
+
     /*
     * Returns the intermediate product count for each output row.
     *
@@ -135,9 +172,8 @@ extern "C"
                                             int32_t n);
 
     /*
-    * Invalidates the cached output structure while retaining the analysis.
-    *
-    * The next compute() repopulates C's column indices.
+    * Clears an optional output binding. Ordinary compute() always repopulates
+    * indices; compute_values_checked() requires a new bind afterward.
     */
     void rvsp_spgemm_invalidate_structure(rvsp_spgemm_descr_t descr);
 

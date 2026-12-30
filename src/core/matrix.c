@@ -25,12 +25,12 @@ rvsp_status_t rvsp_csr_create(
     void *values,
     rvsp_dtype_t dtype)
 {
-    if (!A || !row_ptr || !col_idx || !values)
+    if (!A || !row_ptr || (nnz > 0 && (!col_idx || !values)))
     {
         return RVSP_ERROR_NULL_POINTER;
     }
 
-    if (rows <= 0 || cols <= 0 || nnz < 0)
+    if (rows < 0 || cols < 0 || nnz < 0)
     {
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
@@ -50,14 +50,20 @@ rvsp_status_t rvsp_csr_create(
 
 rvsp_status_t rvsp_csr_validate(const rvsp_csr_matrix_t *A)
 {
-    if (!A || !A->row_ptr || !A->col_idx || !A->values)
+    if (!A || !A->row_ptr || (A->nnz > 0 && (!A->col_idx || !A->values)))
     {
         return RVSP_ERROR_NULL_POINTER;
     }
 
-    if (A->rows <= 0 || A->cols <= 0 || A->nnz < 0)
+    if (A->rows < 0 || A->cols < 0 || A->nnz < 0 ||
+        A->format != RVSP_FORMAT_CSR)
     {
         return RVSP_ERROR_INVALID_ARGUMENT;
+    }
+
+    if (A->dtype < RVSP_DTYPE_INT8 || A->dtype > RVSP_DTYPE_FP64)
+    {
+        return RVSP_ERROR_UNSUPPORTED_DTYPE;
     }
 
     if (A->row_ptr[0] != 0)
@@ -72,7 +78,8 @@ rvsp_status_t rvsp_csr_validate(const rvsp_csr_matrix_t *A)
 
     for (int32_t i = 0; i < A->rows; i++)
     {
-        if (A->row_ptr[i] > A->row_ptr[i + 1])
+        if (A->row_ptr[i] < 0 || A->row_ptr[i] > A->row_ptr[i + 1] ||
+            A->row_ptr[i + 1] > A->nnz)
         {
             return RVSP_ERROR_INVALID_CSR;
         }
@@ -86,6 +93,25 @@ rvsp_status_t rvsp_csr_validate(const rvsp_csr_matrix_t *A)
         }
     }
 
+    return RVSP_SUCCESS;
+}
+
+rvsp_status_t rvsp_csr_validate_canonical(const rvsp_csr_matrix_t *A)
+{
+    rvsp_status_t status = rvsp_csr_validate(A);
+    if (status != RVSP_SUCCESS)
+        return status;
+
+    for (int32_t row = 0; row < A->rows; ++row)
+    {
+        int32_t prev = -1;
+        for (int32_t p = A->row_ptr[row]; p < A->row_ptr[row + 1]; ++p)
+        {
+            if (A->col_idx[p] <= prev)
+                return RVSP_ERROR_INVALID_CSR;
+            prev = A->col_idx[p];
+        }
+    }
     return RVSP_SUCCESS;
 }
 

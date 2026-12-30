@@ -1,0 +1,200 @@
+---> Target Architecture: Native Host
+---> Build Type: RELEASE
+---> vector kernels excluded: V extension not enabled
+  CC      src/core/error.c
+  CC      src/core/hardware.c
+  CC      src/core/kernel_registry.c
+  CC      src/core/kernel_workspace.c
+  CC      src/core/matrix.c
+  CC      src/core/sparse_ops.c
+  CC      src/core/sparse_ops_pair.c
+  CC      src/core/spgemm.c
+  CC      src/core/spgemm_descr.c
+  CC      src/formats/bsr.c
+  CC      src/formats/coo.c
+  CC      src/formats/csc.c
+  CC      src/formats/sell.c
+  CC      src/kernels/level2/csr_scalar_f32.c
+  CC      src/kernels/level2/csr_scalar_f64.c
+  CC      src/kernels/spgemm/accum_hash_f32.c
+  CC      src/kernels/spgemm/accum_hash_f64.c
+  CC      src/kernels/spgemm/accum_hash_mix_f32.c
+  CC      src/kernels/spgemm/accum_heap_f32.c
+  CC      src/kernels/spgemm/accum_row_auto_f32.c
+  CC      src/kernels/spgemm/accum_scalar_f32.c
+  CC      src/kernels/spgemm/accum_span_heap_f32.c
+  CC      src/kernels/spgemm/legacy/accumulate_row_f32_rvv_indexed_fast.c
+  CC      src/kernels/spgemm/accum_window_f32.c
+  CC      src/kernels/spgemm/legacy/accumulate_row_f64_rvv_indexed_fast.c
+  CC      src/kernels/spgemm/legacy/accumulate_row_i8_rvv_indexed_fast.c
+  CC      src/kernels/spgemm/legacy/csr_rvv_f32_indexed_marked.c
+  CC      src/kernels/spgemm/legacy/csr_rvv_f64_indexed_marked.c
+  CC      src/kernels/spgemm/legacy/csr_rvv_i8_indexed_marked.c
+  CC      src/kernels/spgemm/legacy/csr_scalar_f32.c
+  CC      src/kernels/spgemm/legacy/csr_scalar_f64.c
+  CC      src/kernels/spgemm/legacy/csr_scalar_i8.c
+  CC      src/kernels/spgemm/legacy/csr_scalar_unroll4_f32.c
+  CC      src/kernels/spgemm/legacy/csr_spgemm_wrappers.c
+  CC      src/kernels/spgemm/rvsp_support.c
+  CC      src/kernels/spgemm/rvsp_symbolic.c
+  CC      src/kernels/spgemm/symbolic_merge.c
+  CC      tools/src/genmat.c
+  CC      tools/src/mtx_to_csr_formatter.c
+  CC      tools/src/vec.c
+  AR      lib/librvsparse.a
+  CCLD    bin/test/test_allocation_bounds
+  CCLD    bin/test/test_allocation_failures
+  CCLD    bin/test/test_bsr
+  CCLD    bin/test/test_csr_contracts
+  CCLD    bin/test/test_formats
+  CCLD    bin/test/test_dispatch
+  CCLD    bin/test/test_hardware_policy
+  CCLD    bin/test/test_hash_collisions
+  CCLD    bin/test/test_int8_overflow
+  CCLD    bin/test/test_kernel_registry
+  CCLD    bin/test/test_numeric_stress
+  CCLD    bin/test/test_parallel
+  CCLD    bin/test/test_partition_workspace
+  CCLD    bin/test/test_sell
+  CCLD    bin/test/test_span_heap
+  CCLD    bin/test/test_sparse_ops
+  CCLD    bin/test/test_spgemm_descr_f32
+  CCLD    bin/test/test_spgemm_f64
+  CCLD    bin/test/test_spgemm_random
+  CCLD    bin/test/test_spgemm_reference_f32
+  CCLD    bin/test/test_spmm_pair
+  CCLD    bin/test/test_structure_binding
+  CCLD    bin/test/test_window_spgemm
+  CCLD    bin/test/test_workspace
+  CCLD    bin/examples/spgemm_csr_descr_f32
+  CCLD    bin/examples/spgemm_csr_f32
+  CCLD    bin/examples/spgemm_csr_reuse_f32
+  CCLD    bin/examples/spgemm_values_reuse_f32
+
+--- Running Tests ---
+Executing bin/test/test_allocation_bounds...
+Allocation multiplication and maximum C object bounds: PASS
+Executing bin/test/test_allocation_failures...
+SKIP: allocation fault injection requires GNU ld --wrap (CMake Linux)
+Skipped: bin/test/test_allocation_failures
+Executing bin/test/test_bsr...
+Rectangular BSR exact round trips and edge padding: PASS
+Executing bin/test/test_csr_contracts...
+CSR contracts: PASS
+Executing bin/test/test_dispatch...
+Explainable AUTO and structural performance model: PASS
+Executing bin/test/test_formats...
+COO canonicalization, CSC and transpose: PASS
+Executing bin/test/test_hardware_policy...
+Linux vector state policy and denied capability queries: PASS
+Executing bin/test/test_hash_collisions...
+Structured hash collisions, clearing and wide columns: PASS
+Executing bin/test/test_int8_overflow...
+INT8 widened accumulation and explicit overflow: PASS
+Executing bin/test/test_kernel_registry...
+Immutable kernel registry: PASS
+Executing bin/test/test_numeric_stress...
+FP32/FP64 dynamic range, cancellation, FMA and reduction error bounds: PASS
+Executing bin/test/test_parallel...
+Work-based row partitions and private scratch: PASS
+Executing bin/test/test_partition_workspace...
+Partition-local capacities, constrained/nested teams and exact budgets: PASS
+Executing bin/test/test_sell...
+SELL-C-sigma, row permutations, tails and ELL: PASS
+Executing bin/test/test_span_heap...
+Row-relative compact SPA/heap: span boundaries, high indices, binding and scratch: PASS
+Executing bin/test/test_sparse_ops...
+CSR/BSR/SELL SpMV and tiled FP32/FP64 SpMM: PASS
+Executing bin/test/test_spgemm_descr_f32...
+lifecycle
+  [ok  ] descr_create succeeds
+  [ok  ] descr_create rejects NULL out pointer
+  [ok  ] set_algo before work_estimation succeeds
+  [ok  ] set_algo rejects NULL descriptor
+
+bad arguments before analysis
+  [ok  ] compute before work_estimation is rejected
+  [ok  ] get_op_counts before work_estimation is rejected
+
+analysis
+  [ok  ] work_estimation succeeds
+  [ok  ] work_estimation reports the exact nnz
+  [ok  ] work_estimation reports a workspace size
+  [ok  ] work_estimation rejects NULL A
+  [ok  ] set_algo after work_estimation is rejected
+  [ok  ] get_op_counts succeeds after analysis
+  [ok  ] op counts match the fixture
+  [ok  ] get_op_counts rejects an undersized buffer
+
+bad arguments at compute
+  [ok  ] compute rejects NULL workspace
+  [ok  ] compute rejects NULL C
+  [ok  ] compute rejects an undersized C
+  [ok  ] compute rejects C with the wrong shape
+  [ok  ] compute rejects an A that does not match the analysis
+
+compute and reuse
+  [ok  ] compute succeeds
+  [ok  ] compute sets C.nnz
+  [ok  ] compute writes C's structure and values
+  [ok  ] second compute succeeds with no re-analysis
+  [ok  ] values doubled, structure reused
+  [ok  ] column indices untouched by the second compute
+
+teardown
+  [ok  ] compute succeeds after invalidate_structure
+  [ok  ] invalidate_structure and descr_destroy accept NULL
+
+test_spgemm_descr_f32: PASS  (27 checks, 0 failed)
+Executing bin/test/test_spgemm_f64...
+FP64 reusable hash and precision-aware dispatch: PASS
+Executing bin/test/test_spgemm_random...
+Randomized dense reference and hypersparse hash: PASS
+Executing bin/test/test_spgemm_reference_f32...
+  scalar    basic        (merge into one output row)
+  scalar    cancel       (structural zero retained)
+  scalar    empty-rows   (empty output row and empty B row)
+  scalar    contig-16    (contiguous run, vector path)
+  scalar    scattered    (no runs, gather or scalar path)
+  scalar    accumulate   (repeated columns accumulating)
+  rvv       skipped, not provided by this build
+  contig    skipped, not provided by this build
+  adaptive  skipped, not provided by this build
+  vla-m1    skipped, not provided by this build
+  vla-m2    skipped, not provided by this build
+  vla-m4    skipped, not provided by this build
+  hash      basic        (merge into one output row)
+  hash      cancel       (structural zero retained)
+  hash      empty-rows   (empty output row and empty B row)
+  hash      contig-16    (contiguous run, vector path)
+  hash      scattered    (no runs, gather or scalar path)
+  hash      accumulate   (repeated columns accumulating)
+  heap      basic        (merge into one output row)
+  heap      cancel       (structural zero retained)
+  heap      empty-rows   (empty output row and empty B row)
+  heap      contig-16    (contiguous run, vector path)
+  heap      scattered    (no runs, gather or scalar path)
+  heap      accumulate   (repeated columns accumulating)
+  row-auto  basic        (merge into one output row)
+  row-auto  cancel       (structural zero retained)
+  row-auto  empty-rows   (empty output row and empty B row)
+  row-auto  contig-16    (contiguous run, vector path)
+  row-auto  scattered    (no runs, gather or scalar path)
+  row-auto  accumulate   (repeated columns accumulating)
+  hash-mix  basic        (merge into one output row)
+  hash-mix  cancel       (structural zero retained)
+  hash-mix  empty-rows   (empty output row and empty B row)
+  hash-mix  contig-16    (contiguous run, vector path)
+  hash-mix  scattered    (no runs, gather or scalar path)
+  hash-mix  accumulate   (repeated columns accumulating)
+
+test_spgemm_reference_f32: PASS  (120 checks, 0 failed, 6 strategies skipped)
+Executing bin/test/test_spmm_pair...
+Paired-pattern FP32 SpMM: matched/unrelated/empty rows, tails, strides and dispatch: PASS
+Executing bin/test/test_structure_binding...
+Bound values-only execution, read-only indices and invalidation: PASS
+Executing bin/test/test_window_spgemm...
+Window-local scalar/RVV SpGEMM boundaries, tails, reuse and bounded scratch: PASS
+Executing bin/test/test_workspace...
+Workspace budget, alignment, bounds and canaries: PASS
+--- All Tests Passed ---

@@ -1,0 +1,14 @@
+Internal ctest changing into directory: <checkout>/build/partition-asan-omp
+Test project <checkout>/build/partition-asan-omp
+    Start  2: test_allocation_failures
+1/4 Test  #2: test_allocation_failures .........   Passed    0.04 sec
+    Start 11: test_numeric_stress
+2/4 Test #11: test_numeric_stress ..............   Passed    0.09 sec
+    Start 12: test_parallel
+3/4 Test #12: test_parallel ....................   Passed    0.03 sec
+    Start 13: test_partition_workspace
+4/4 Test #13: test_partition_workspace .........   Passed    0.45 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.65 sec

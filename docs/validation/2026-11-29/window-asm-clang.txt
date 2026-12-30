@@ -1,0 +1,322 @@
+
+build/cross-vlen/CMakeFiles/rvsparse_rvv.dir/src/kernels/spgemm/accum_window_asm_f32.c.o:     file format elf64-littleriscv
+
+
+Disassembly of section .text:
+
+0000000000000000 <rvsp_window_asm_numeric_f32>:
+   0:	7171                	addi	sp,sp,-176
+   2:	f506                	sd	ra,168(sp)
+   4:	f122                	sd	s0,160(sp)
+   6:	ed26                	sd	s1,152(sp)
+   8:	e94a                	sd	s2,144(sp)
+   a:	e54e                	sd	s3,136(sp)
+   c:	e152                	sd	s4,128(sp)
+   e:	fcd6                	sd	s5,120(sp)
+  10:	f8da                	sd	s6,112(sp)
+  12:	f4de                	sd	s7,104(sp)
+  14:	f0e2                	sd	s8,96(sp)
+  16:	ece6                	sd	s9,88(sp)
+  18:	e8ea                	sd	s10,80(sp)
+  1a:	e4ee                	sd	s11,72(sp)
+  1c:	411c                	lw	a5,0(a0)
+  1e:	ec3a                	sd	a4,24(sp)
+  20:	00f05063          	blez	a5,20 <rvsp_window_asm_numeric_f32+0x20>
+			20: R_RISCV_BRANCH	.LBB0_26
+  24:	8bb6                	mv	s7,a3
+  26:	8b2e                	mv	s6,a1
+  28:	720c                	ld	a1,32(a2)
+  2a:	e42e                	sd	a1,8(sp)
+  2c:	710c                	ld	a1,32(a0)
+  2e:	e0ae                	sd	a1,64(sp)
+  30:	020b3583          	ld	a1,32(s6)
+  34:	fc2e                	sd	a1,56(sp)
+  36:	4701                	li	a4,0
+  38:	6ce2                	ld	s9,24(sp)
+  3a:	0c8a                	slli	s9,s9,0x2
+  3c:	9cb6                	add	s9,s9,a3
+  3e:	e832                	sd	a2,16(sp)
+  40:	a001                	j	40 <rvsp_window_asm_numeric_f32+0x40>
+			40: R_RISCV_RVC_JUMP	.LBB0_3
+
+0000000000000042 <.LBB0_2>:
+  42:	410c                	lw	a1,0(a0)
+  44:	6702                	ld	a4,0(sp)
+  46:	00b75063          	bge	a4,a1,46 <.LBB0_2+0x4>
+			46: R_RISCV_BRANCH	.LBB0_26
+
+000000000000004a <.LBB0_3>:
+  4a:	690c                	ld	a1,16(a0)
+  4c:	00271493          	slli	s1,a4,0x2
+  50:	009586b3          	add	a3,a1,s1
+  54:	0006aa03          	lw	s4,0(a3)
+  58:	0705                	addi	a4,a4,1
+  5a:	e03a                	sd	a4,0(sp)
+  5c:	070a                	slli	a4,a4,0x2
+  5e:	f03a                	sd	a4,32(sp)
+  60:	95ba                	add	a1,a1,a4
+  62:	0005ac03          	lw	s8,0(a1)
+  66:	018a5063          	bge	s4,s8,66 <.LBB0_3+0x1c>
+			66: R_RISCV_BRANCH	.LBB0_6
+  6a:	6d00                	ld	s0,24(a0)
+  6c:	010b3583          	ld	a1,16(s6)
+  70:	002a1693          	slli	a3,s4,0x2
+  74:	9436                	add	s0,s0,a3
+  76:	6762                	ld	a4,24(sp)
+  78:	9762                	add	a4,a4,s8
+  7a:	070a                	slli	a4,a4,0x2
+  7c:	40db86b3          	sub	a3,s7,a3
+  80:	96ba                	add	a3,a3,a4
+  82:	8766                	mv	a4,s9
+
+0000000000000084 <.LBB0_5>:
+  84:	401c                	lw	a5,0(s0)
+  86:	078a                	slli	a5,a5,0x2
+  88:	97ae                	add	a5,a5,a1
+  8a:	439c                	lw	a5,0(a5)
+  8c:	c31c                	sw	a5,0(a4)
+  8e:	0711                	addi	a4,a4,4
+  90:	0411                	addi	s0,s0,4
+  92:	00d71063          	bne	a4,a3,92 <.LBB0_5+0xe>
+			92: R_RISCV_BRANCH	.LBB0_5
+
+0000000000000096 <.LBB0_6>:
+  96:	6a0c                	ld	a1,16(a2)
+  98:	94ae                	add	s1,s1,a1
+  9a:	4084                	lw	s1,0(s1)
+  9c:	a001                	j	9c <.LBB0_6+0x6>
+			9c: R_RISCV_RVC_JUMP	.LBB0_8
+
+000000000000009e <.LBB0_7>:
+  9e:	6a0c                	ld	a1,16(a2)
+
+00000000000000a0 <.LBB0_8>:
+  a0:	7682                	ld	a3,32(sp)
+  a2:	95b6                	add	a1,a1,a3
+  a4:	419c                	lw	a5,0(a1)
+  a6:	00f4d063          	bge	s1,a5,a6 <.LBB0_8+0x6>
+			a6: R_RISCV_BRANCH	.LBB0_2
+  aa:	0014869b          	addiw	a3,s1,1
+  ae:	85be                	mv	a1,a5
+  b0:	00f6c063          	blt	a3,a5,b0 <.LBB0_8+0x10>
+			b0: R_RISCV_BRANCH	.LBB0_11
+  b4:	85b6                	mv	a1,a3
+
+00000000000000b6 <.LBB0_11>:
+  b6:	6e10                	ld	a2,24(a2)
+  b8:	00249693          	slli	a3,s1,0x2
+  bc:	f436                	sd	a3,40(sp)
+  be:	9636                	add	a2,a2,a3
+  c0:	4214                	lw	a3,0(a2)
+  c2:	6462                	ld	s0,24(sp)
+  c4:	0286e73b          	remw	a4,a3,s0
+  c8:	40e689bb          	subw	s3,a3,a4
+  cc:	944e                	add	s0,s0,s3
+  ce:	8926                	mv	s2,s1
+  d0:	86a6                	mv	a3,s1
+  d2:	f826                	sd	s1,48(sp)
+
+00000000000000d4 <.LBB0_12>:
+  d4:	4218                	lw	a4,0(a2)
+  d6:	00875063          	bge	a4,s0,d6 <.LBB0_12+0x2>
+			d6: R_RISCV_BRANCH	.LBB0_15
+  da:	4137073b          	subw	a4,a4,s3
+  de:	070a                	slli	a4,a4,0x2
+  e0:	975e                	add	a4,a4,s7
+  e2:	00072023          	sw	zero,0(a4)
+  e6:	0685                	addi	a3,a3,1
+  e8:	2905                	addiw	s2,s2,1
+  ea:	0611                	addi	a2,a2,4
+  ec:	00f6c063          	blt	a3,a5,ec <.LBB0_12+0x18>
+			ec: R_RISCV_BRANCH	.LBB0_12
+  f0:	892e                	mv	s2,a1
+
+00000000000000f2 <.LBB0_15>:
+  f2:	8d52                	mv	s10,s4
+  f4:	018a4063          	blt	s4,s8,f4 <.LBB0_15+0x2>
+			f4: R_RISCV_BRANCH	.LBB0_22
+
+00000000000000f8 <.LBB0_16>:
+  f8:	6642                	ld	a2,16(sp)
+  fa:	74c2                	ld	s1,48(sp)
+  fc:	0124d063          	bge	s1,s2,fc <.LBB0_16+0x4>
+			fc: R_RISCV_BRANCH	.LBB0_7
+ 100:	6e1c                	ld	a5,24(a2)
+ 102:	76a2                	ld	a3,40(sp)
+ 104:	00d78733          	add	a4,a5,a3
+ 108:	65a2                	ld	a1,8(sp)
+ 10a:	95b6                	add	a1,a1,a3
+ 10c:	00291693          	slli	a3,s2,0x2
+ 110:	97b6                	add	a5,a5,a3
+
+0000000000000112 <.LBB0_18>:
+ 112:	4314                	lw	a3,0(a4)
+ 114:	413686bb          	subw	a3,a3,s3
+ 118:	068a                	slli	a3,a3,0x2
+ 11a:	96de                	add	a3,a3,s7
+ 11c:	0006a787          	flw	fa5,0(a3)
+ 120:	00f5a027          	fsw	fa5,0(a1)
+ 124:	0711                	addi	a4,a4,4
+ 126:	0591                	addi	a1,a1,4
+ 128:	00f71063          	bne	a4,a5,128 <.LBB0_18+0x16>
+			128: R_RISCV_BRANCH	.LBB0_18
+ 12c:	84ca                	mv	s1,s2
+ 12e:	a001                	j	12e <.LBB0_18+0x1c>
+			12e: R_RISCV_RVC_JUMP	.LBB0_7
+
+0000000000000130 <.LBB0_20>:
+ 130:	84b6                	mv	s1,a3
+
+0000000000000132 <.LBB0_21>:
+ 132:	6586                	ld	a1,64(sp)
+ 134:	982e                	add	a6,a6,a1
+ 136:	00082507          	flw	fa0,0(a6)
+ 13a:	85a6                	mv	a1,s1
+ 13c:	76e2                	ld	a3,56(sp)
+ 13e:	874e                	mv	a4,s3
+ 140:	87de                	mv	a5,s7
+ 142:	00000097          	auipc	ra,0x0
+			142: R_RISCV_CALL_PLT	window_span
+			142: R_RISCV_RELAX	*ABS*
+ 146:	000080e7          	jalr	ra # 142 <.LBB0_21+0x10>
+ 14a:	001d059b          	addiw	a1,s10,1
+ 14e:	0d05                	addi	s10,s10,1
+ 150:	009da023          	sw	s1,0(s11)
+ 154:	8556                	mv	a0,s5
+ 156:	00bc0063          	beq	s8,a1,156 <.LBB0_21+0x24>
+			156: R_RISCV_BRANCH	.LBB0_16
+
+000000000000015a <.LBB0_22>:
+ 15a:	8aaa                	mv	s5,a0
+ 15c:	6d08                	ld	a0,24(a0)
+ 15e:	414d05b3          	sub	a1,s10,s4
+ 162:	00259d93          	slli	s11,a1,0x2
+ 166:	002d1813          	slli	a6,s10,0x2
+ 16a:	9542                	add	a0,a0,a6
+ 16c:	4110                	lw	a2,0(a0)
+ 16e:	010b3683          	ld	a3,16(s6)
+ 172:	9de6                	add	s11,s11,s9
+ 174:	000da503          	lw	a0,0(s11)
+ 178:	060a                	slli	a2,a2,0x2
+ 17a:	9636                	add	a2,a2,a3
+ 17c:	4254                	lw	a3,4(a2)
+ 17e:	018b3603          	ld	a2,24(s6)
+ 182:	84aa                	mv	s1,a0
+ 184:	00d55063          	bge	a0,a3,184 <.LBB0_22+0x2a>
+			184: R_RISCV_BRANCH	.LBB0_21
+ 188:	00251713          	slli	a4,a0,0x2
+ 18c:	9732                	add	a4,a4,a2
+ 18e:	40a687b3          	sub	a5,a3,a0
+ 192:	84aa                	mv	s1,a0
+
+0000000000000194 <.LBB0_24>:
+ 194:	430c                	lw	a1,0(a4)
+ 196:	0085d063          	bge	a1,s0,196 <.LBB0_24+0x2>
+			196: R_RISCV_BRANCH	.LBB0_21
+ 19a:	2485                	addiw	s1,s1,1
+ 19c:	17fd                	addi	a5,a5,-1
+ 19e:	0711                	addi	a4,a4,4
+ 1a0:	e381                	bnez	a5,1a0 <.LBB0_24+0xc>
+			1a0: R_RISCV_RVC_BRANCH	.LBB0_24
+ 1a2:	a001                	j	1a2 <.LBB0_24+0xe>
+			1a2: R_RISCV_RVC_JUMP	.LBB0_20
+
+00000000000001a4 <.LBB0_26>:
+ 1a4:	70aa                	ld	ra,168(sp)
+ 1a6:	740a                	ld	s0,160(sp)
+ 1a8:	64ea                	ld	s1,152(sp)
+ 1aa:	694a                	ld	s2,144(sp)
+ 1ac:	69aa                	ld	s3,136(sp)
+ 1ae:	6a0a                	ld	s4,128(sp)
+ 1b0:	7ae6                	ld	s5,120(sp)
+ 1b2:	7b46                	ld	s6,112(sp)
+ 1b4:	7ba6                	ld	s7,104(sp)
+ 1b6:	7c06                	ld	s8,96(sp)
+ 1b8:	6ce6                	ld	s9,88(sp)
+ 1ba:	6d46                	ld	s10,80(sp)
+ 1bc:	6da6                	ld	s11,72(sp)
+ 1be:	614d                	addi	sp,sp,176
+ 1c0:	8082                	ret
+
+00000000000001c2 <window_span>:
+ 1c2:	40a5883b          	subw	a6,a1,a0
+ 1c6:	489d                	li	a7,7
+ 1c8:	0108c063          	blt	a7,a6,1c8 <window_span+0x6>
+			1c8: R_RISCV_BRANCH	.LBB1_4
+ 1cc:	00b55063          	bge	a0,a1,1cc <window_span+0xa>
+			1cc: R_RISCV_BRANCH	.LBB1_8
+ 1d0:	00251813          	slli	a6,a0,0x2
+ 1d4:	01068533          	add	a0,a3,a6
+ 1d8:	9642                	add	a2,a2,a6
+ 1da:	058a                	slli	a1,a1,0x2
+ 1dc:	96ae                	add	a3,a3,a1
+
+00000000000001de <.LBB1_3>:
+ 1de:	420c                	lw	a1,0(a2)
+ 1e0:	00052787          	flw	fa5,0(a0)
+ 1e4:	9d99                	subw	a1,a1,a4
+ 1e6:	058a                	slli	a1,a1,0x2
+ 1e8:	95be                	add	a1,a1,a5
+ 1ea:	0005a707          	flw	fa4,0(a1)
+ 1ee:	70f577c3          	fmadd.s	fa5,fa0,fa5,fa4
+ 1f2:	00f5a027          	fsw	fa5,0(a1)
+ 1f6:	0511                	addi	a0,a0,4
+ 1f8:	0611                	addi	a2,a2,4
+ 1fa:	00d51063          	bne	a0,a3,1fa <.LBB1_3+0x1c>
+			1fa: R_RISCV_BRANCH	.LBB1_3
+ 1fe:	a001                	j	1fe <.LBB1_3+0x20>
+			1fe: R_RISCV_RVC_JUMP	.LBB1_8
+
+0000000000000200 <.LBB1_4>:
+ 200:	00b55063          	bge	a0,a1,200 <.LBB1_4>
+			200: R_RISCV_BRANCH	.LBB1_8
+ 204:	00259893          	slli	a7,a1,0x2
+ 208:	98b2                	add	a7,a7,a2
+ 20a:	ffc8a883          	lw	a7,-4(a7)
+ 20e:	00251293          	slli	t0,a0,0x2
+ 212:	92b2                	add	t0,t0,a2
+ 214:	0002a283          	lw	t0,0(t0)
+ 218:	405888bb          	subw	a7,a7,t0
+ 21c:	387d                	addiw	a6,a6,-1
+ 21e:	01089063          	bne	a7,a6,21e <.LBB1_4+0x1e>
+			21e: R_RISCV_BRANCH	.LBB1_7
+
+0000000000000222 <.LBB1_6>:
+ 222:	00251813          	slli	a6,a0,0x2
+ 226:	010608b3          	add	a7,a2,a6
+ 22a:	0008a883          	lw	a7,0(a7)
+ 22e:	40a582bb          	subw	t0,a1,a0
+ 232:	40e888bb          	subw	a7,a7,a4
+ 236:	088a                	slli	a7,a7,0x2
+ 238:	98be                	add	a7,a7,a5
+ 23a:	9836                	add	a6,a6,a3
+ 23c:	0d02f357          	vsetvli	t1,t0,e32,m1,ta,ma
+ 240:	02086407          	vle32.v	v8,(a6)
+ 244:	0208e487          	vle32.v	v9,(a7)
+ 248:	b28554d7          	vfmacc.vf	v9,fa0,v8
+ 24c:	0208e4a7          	vse32.v	v9,(a7)
+ 250:	0065053b          	addw	a0,a0,t1
+ 254:	00b54063          	blt	a0,a1,254 <.LBB1_6+0x32>
+			254: R_RISCV_BRANCH	.LBB1_6
+ 258:	a001                	j	258 <.LBB1_6+0x36>
+			258: R_RISCV_RVC_JUMP	.LBB1_8
+
+000000000000025a <.LBB1_7>:
+ 25a:	40a5883b          	subw	a6,a1,a0
+ 25e:	00251893          	slli	a7,a0,0x2
+ 262:	011682b3          	add	t0,a3,a7
+ 266:	98b2                	add	a7,a7,a2
+ 268:	0d087357          	vsetvli	t1,a6,e32,m1,ta,ma
+ 26c:	0202e407          	vle32.v	v8,(t0)
+ 270:	0208e507          	vle32.v	v10,(a7)
+ 274:	0aa74557          	vsub.vx	v10,v10,a4
+ 278:	96a13557          	vsll.vi	v10,v10,2
+ 27c:	06a7e487          	vluxei32.v	v9,(a5),v10
+ 280:	b28554d7          	vfmacc.vf	v9,fa0,v8
+ 284:	06a7e4a7          	vsuxei32.v	v9,(a5),v10
+ 288:	0065053b          	addw	a0,a0,t1
+ 28c:	00b54063          	blt	a0,a1,28c <.LBB1_7+0x32>
+			28c: R_RISCV_BRANCH	.LBB1_7
+
+0000000000000290 <.LBB1_8>:
+ 290:	8082                	ret

@@ -1,0 +1,21 @@
+{
+  "utc": "2026-11-28T21:07:19.365291+00:00",
+  "platform": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "x86_64",
+  "git_revision": "6af73cea371d0eb5432cb1cf621e4e5fd7233951",
+  "git_status": "",
+  "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+  "flags": "-Wall -Wextra -Wpedantic -std=c11 -march=native -O3 -flto -fopenmp",
+  "binary_sha256": "1ed9b183c0be6ecae331aa4b2ae4b4df1f3ca016b239b0036c17932a9537d8b8",
+  "settings": {
+    "binary": "build/host-bench/bin/bench/formats_bench",
+    "output": "build/perf-formats-2026-11-28",
+    "blocks": 3,
+    "runs": 7,
+    "batch": 10,
+    "bootstrap": 2000,
+    "flags": "-Wall -Wextra -Wpedantic -std=c11 -march=native -O3 -flto -fopenmp",
+    "compiler": "gcc"
+  },
+  "method": "randomized format order per process block; warmed allocation/cache; conversion excludes validation/destruction; SpMV includes public validation"
+}

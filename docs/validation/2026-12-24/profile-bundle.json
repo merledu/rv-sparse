@@ -1,0 +1,11 @@
+{
+  "integrity": "verified",
+  "run_status": "passed",
+  "mode": "all",
+  "quick": true,
+  "files": 50,
+  "uncompressed_bytes": 432558,
+  "archive_sha256": "778d69f0b5ab4197d3d0c3fa8026692333c31952990cc5b284d4dbb4b413f995",
+  "source_revision": "e747ba028c2214e8e1d6dc52fccaa8e6ad981125",
+  "source_tree_sha256": "bef17245277a1c5eb594d1437ad2f789ad7179c823753d0e1b621a013257be12"
+}

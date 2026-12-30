@@ -1,288 +1,155 @@
-# rv-sparse API Reference
+# Public C API (0.2)
 
-C API for CSR SpGEMM, `C = A × B`, using FP32. Include `rv_sparse.h` and link
-against the library.
+Include `rv_sparse.h` for CSR/SpGEMM, `rv_sparse_formats.h` for conversion and
+`rv_sparse_ops.h` for SpMV/SpMM. Existing matrix/options layouts, function names
+and algorithm IDs 0..3 are preserved. New APIs and enum values are additive.
+The library version string derives from the public version macros.
 
-There are two ways to compute SpGEMM. `rvsp_spgemm_csr` is a simple one-shot
-interface that allocates the output. The descriptor API separates structure
-analysis from computation, so the analysis can be reused when only the values
-of A and B change.
+## CSR, ownership and canonical input
 
-All input matrices must use canonical CSR format. This means `row_ptr[0] == 0`,
-`row_ptr` is non-decreasing, column indices are in range, sorted within each
-row, and there are no duplicate columns in a row. The compute functions assume
-these conditions and do not check them.
+`rvsp_csr_matrix_t` stores int32 rows/cols/nnz, row pointers, column indices,
+typed value storage, dtype/format and an ownership flag. Indices and total nnz
+are limited to INT32_MAX; dimensions may be zero. An empty matrix still needs
+`row_ptr[0]`; col/value pointers may be NULL when nnz=0.
 
-## Contents
+`rvsp_csr_create` borrows caller arrays. `rvsp_csr_validate` checks dimensions,
+pointers, row bounds/terminal nnz and column range. It retains its basic
+validation meaning. `rvsp_csr_validate_canonical` additionally requires strictly
+ascending unique columns. `rvsp_csr_destroy` frees arrays only if owns_data is
+nonzero; NULL is accepted. Converters and one-shot multiplication return owned
+arrays. Supply a vacant output descriptor; destroy an old owned result first.
 
-- [Types](#types)
-- [Matrix lifecycle](#matrix-lifecycle)
-- [One-shot SpGEMM](#one-shot-spgemm)
-- [Descriptor SpGEMM](#descriptor-spgemm)
-- [Status codes](#status-codes)
+SpGEMM/SpMV/SpMM require canonical input. Descriptor analysis validates once;
+repeated numeric execution trusts unchanged input patterns. Input value buffers
+may change; dimensions, dtype, nnz and indices must match the analysis. Output,
+inputs and scratch must not overlap. The library cannot infer array capacities
+or detect arbitrary user changes to index contents in an unchecked hot loop.
 
-## Types
-
-### rvsp_csr_matrix_t
-
-A CSR matrix. `values` is a `void *` so the same structure can be used with
-different data types. For FP32 matrices it points to `float` values.
-
-```c
-int32_t  rows, cols, nnz;
-int32_t *row_ptr;   /* length rows + 1 */
-int32_t *col_idx;   /* length nnz      */
-void    *values;    /* length nnz      */
-rvsp_dtype_t dtype;
-int owns_data;      /* set when the library allocated the arrays */
-```
-
-### rvsp_spgemm_algo_t
-
-This selects the accumulation strategy used by the descriptor API.
-
-```c
-RVSP_SPGEMM_ALGO_DEFAULT    scalar
-RVSP_SPGEMM_ALGO_RVV        gather and scatter
-RVSP_SPGEMM_ALGO_CONTIG     unit stride on contiguous runs
-RVSP_SPGEMM_ALGO_ADAPTIVE   selects among available strategies
-```
-
-The three RVV strategies are available only in a vector build. Selecting one in
-a scalar build returns `RVSP_ERROR_UNSUPPORTED_BACKEND`.
-
-All strategies produce the same output structure. Values can differ slightly
-in the last bits because vector accumulation can change the order of additions.
-
-## Matrix lifecycle
-
-### rvsp_csr_create
-
-```c
-rvsp_status_t rvsp_csr_create(
-    rvsp_csr_matrix_t *A,
-    int32_t rows, int32_t cols, int32_t nnz,
-    int32_t *row_ptr, int32_t *col_idx, void *values,
-    rvsp_dtype_t dtype);
-```
-
-Initializes a matrix descriptor using arrays provided by the caller. It does
-not allocate or copy any data.
-
-`owns_data` is left unset, so `rvsp_csr_destroy` will not free these arrays.
-
-* `A` `[out]` matrix descriptor to initialize
-* `rows`, `cols`, `nnz` `[in]` matrix dimensions
-* `row_ptr`, `col_idx`, `values` `[in]` CSR arrays owned by the caller
-* `dtype` `[in]` element type. FP32 is currently supported
-
-Returns `RVSP_SUCCESS` on success, or `RVSP_ERROR_NULL_POINTER` or
-`RVSP_ERROR_INVALID_ARGUMENT` on failure.
-
-### rvsp_csr_validate
-
-```c
-rvsp_status_t rvsp_csr_validate(const rvsp_csr_matrix_t *A);
-```
-
-Checks the basic structure of a CSR matrix. It checks that the arrays are not
-null, the dimensions are valid, `row_ptr[0] == 0`,
-`row_ptr[rows] == nnz`, `row_ptr` is non-decreasing, and column indices are
-in range.
-
-It does not check whether column indices are sorted or whether a row contains
-duplicate columns.
-
-* `A` `[in]` matrix to validate
-
-Returns `RVSP_SUCCESS` if the matrix is valid or an error status otherwise.
-
-### rvsp_csr_destroy
-
-```c
-void rvsp_csr_destroy(rvsp_csr_matrix_t *A);
-```
-
-Resets the descriptor and frees the CSR arrays when `owns_data` is set.
-
-For matrices created with `rvsp_csr_create`, the arrays are not freed. For
-matrices returned by `rvsp_spgemm_csr`, the library owns the arrays and frees
-them.
-
-Passing NULL is allowed.
+Modern SpGEMM retains structural zeros, including cancellation. Historical
+scalar FP64/INT8 paths prune numerical zeros. See [precision.md](precision.md).
 
 ## One-shot SpGEMM
 
-### rvsp_spgemm_csr
+`rvsp_spgemm_csr(A, B, C, options)` computes A*B, allocates C and sets owns_data.
+A.cols must equal B.rows. NULL options preserve scalar FP32 defaults.
 
-```c
-rvsp_status_t rvsp_spgemm_csr(
-    const rvsp_csr_matrix_t *A,
-    const rvsp_csr_matrix_t *B,
-    rvsp_csr_matrix_t *C,
-    const rvsp_spgemm_options_t *options);
-```
+| Backend | Modern supported precision |
+| --- | --- |
+| SCALAR / SCALAR_UNROLL4 | FP32 scalar SPA (unroll alias retained); legacy scalar FP64 and INT8->INT32 |
+| RVV_INTRINSICS | FP32 indexed SpGEMM in the mixed-ISA library, subject to runtime availability |
+| AUTO | Explicit structural selection for FP32; reusable hash for FP64 |
+| HASH | FP32 or FP64 reusable hash executor |
+| HEAP | FP32 sorted multiway merge |
 
-Computes `C = A × B` and allocates the arrays for C.
+Set input/output dtypes explicitly for FP64/INT8. Unsupported precision/ISA
+requests return an error; legacy scalar fallbacks are not mislabeled vector
+execution. Original raw legacy symbols remain available for separate studies.
 
-The function sets `owns_data` for C, so release C with `rvsp_csr_destroy`.
+## Inspector/executor lifecycle
 
-* `A`, `B` `[in]` input matrices in canonical CSR format using FP32
-* `C` `[out]` output matrix allocated by the library
-* `options` `[in]` backend and data type options
+1. `rvsp_spgemm_descr_create(&descr)` creates a scalar-default plan.
+2. Before analysis, optionally call `set_algo`, `set_threads` and
+   `set_workspace_limit`. OpenMP requests are 1..1024; non-OpenMP builds reject
+   more than one. Budgets constrain total numeric scratch, including workers
+   and padding, not symbolic construction or retained arrays.
+3. `rvsp_spgemm_work_estimation(descr, A, B, &bytes, &nnz)` validates inputs,
+   selects the concrete algorithm and retains canonical output indices and row
+   work counts. Successful reanalysis replaces the plan and clears binding.
+4. Allocate C with matching rows/cols/dtype, row_ptr of rows+1 entries and
+   col/value capacity at least nnz. Set C.nnz to capacity before execution.
+   Allocate at least bytes of scratch aligned for float/double; malloc suffices.
+5. `rvsp_spgemm_compute_checked(descr, A, B, C, workspace, bytes)` checks scratch
+   length/alignment, refreshes output indices and writes values without numeric
+   allocation. It sets C.nnz to the actual structural count.
+6. Reuse with unchanged patterns, or destroy the descriptor with
+   `rvsp_spgemm_descr_destroy`. C and scratch remain caller-owned.
 
-The available backends are `RVSP_BACKEND_SCALAR` and
-`RVSP_BACKEND_RVV_INTRINSICS`. Both input and output data types must currently
-be FP32.
+The original unsized `rvsp_spgemm_compute` remains supported but necessarily
+trusts caller allocation length. Prefer the checked API in new code. Dense
+numeric scratch is 4*max(B.cols,1) bytes for one worker, except a P=0 product
+needs one scalar element. Hash/heap/row-local queries use exact output/fan-in
+bounds. See [algorithm contracts](spgemm_algorithms.md).
 
-Returns `RVSP_SUCCESS` on success. It returns
-`RVSP_ERROR_UNSUPPORTED_BACKEND` when the requested backend or dtype is
-unavailable, or `RVSP_ERROR_INVALID_CSR` when an input matrix is not in
-canonical CSR format.
+A valid reanalysis that later fails allocation/budget leaves the descriptor
+unestimated; retry analysis before compute. Failures rejected during initial
+argument validation leave the prior plan available. Result size outputs are
+only defined on successful estimation. A descriptor and its workspace are not
+concurrently reentrant; independent plans/workspaces can run concurrently.
 
-The `options` argument cannot select the CONTIG or ADAPTIVE strategies. Use the
-descriptor API for those.
+## Values-only execution
 
-## Descriptor SpGEMM
+`rvsp_spgemm_bind_output(descr, C)` copies structure once and records the row/col
+buffer identities. `rvsp_spgemm_compute_values_checked` then updates values
+without writing indices. Bound index arrays may be read-only; preserve their
+contents and lifetime. Rebind after replacing/recycling buffers, even if an
+allocator returns the same address. Values storage may change independently.
 
-The descriptor API separates structure analysis from computation.
+`rvsp_spgemm_invalidate_structure` clears binding. Ordinary compute still
+refreshes indices; values-only compute requires another bind. New analysis
+also clears binding. See the [working example](../examples/spgemm_values_reuse_f32.c).
 
-The usual sequence is to create a descriptor, select an algorithm, estimate
-the work, allocate C and the workspace, and then compute.
+## Algorithms and introspection
 
-The descriptor can be reused when the sparsity pattern of A and B stays the
-same.
+| ID | Algorithm |
+| --- | --- |
+| 0 | DEFAULT: preserved scalar SPA |
+| 1, 2, 3 | Preserved indexed RVV, contiguous, adaptive |
+| 4, 5, 6 | VLA hybrid LMUL 1, 2, 4 |
+| 7 | Scalar FP32 hash |
+| 8 | Scalar FP32 heap merge |
+| 9 | Explicit AUTO policy |
+| 10 | Scalar FP64 hash |
+| 11 | FP32 row-local heap/hash |
+| 12 | FP32 mixed-bucket hash experiment |
+| 13 | FP32 cursor-window scalar accumulator |
+| 14 | FP32 cursor-window RVV intrinsics accumulator |
+| 15 | FP32 cursor-window RVV inline-asm accumulator |
+| 16 | FP32 row-relative compact-span SPA / preserved heap |
 
-### rvsp_spgemm_descr_create
+Use `rvsp_spgemm_kernel_count/info`, `kernel_available`,
+`rvsp_spgemm_get_selected_kernel` (implementation and reason),
+`rvsp_spgemm_get_stats` and `rvsp_spgemm_get_op_counts`. Unavailable kernels
+remain queryable. `rvsp_get_hardware_info` reports compiled/usable RVV and OpenMP
+capabilities for the calling thread. No probe executes a vector instruction or
+changes OS vector policy. Explicit ISA requests fail when unavailable.
 
-```c
-rvsp_status_t rvsp_spgemm_descr_create(rvsp_spgemm_descr_t *descr);
-```
+Statistics include exact intermediate products, structural nnz, row work
+mean/variance, contiguous-row fraction, workspace, logical retained payload and
+thread counts. FLOP convention is exactly 2*products. Logical traffic/intensity
+is an analytical SPA approximation, not measured DRAM traffic or hash probes.
 
-Creates a SpGEMM descriptor.
+## Formats and other operations
 
-* `descr` `[out]` descriptor handle
-
-### rvsp_spgemm_descr_destroy
-
-```c
-void rvsp_spgemm_descr_destroy(rvsp_spgemm_descr_t descr);
-```
-
-Destroys the descriptor and releases its internal resources.
-
-Passing NULL is allowed.
-
-### rvsp_spgemm_set_algo
-
-```c
-rvsp_status_t rvsp_spgemm_set_algo(rvsp_spgemm_descr_t descr,
-                                   rvsp_spgemm_algo_t algo);
-```
-
-Selects the accumulation strategy for the descriptor.
-
-Call this before `rvsp_spgemm_work_estimation` because the selected strategy
-is part of the analysis.
-
-* `descr` `[in]` descriptor
-* `algo` `[in]` accumulation strategy
-
-Returns `RVSP_SUCCESS` on success.
-
-It returns `RVSP_ERROR_INVALID_ARGUMENT` if called after work estimation, or
-`RVSP_ERROR_UNSUPPORTED_BACKEND` if the strategy is not available in the
-current build.
-
-### rvsp_spgemm_work_estimation
-
-```c
-rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
-                                          const rvsp_csr_matrix_t *A,
-                                          const rvsp_csr_matrix_t *B,
-                                          size_t *workspace_bytes,
-                                          int32_t *c_nnz_out);
-```
-
-Analyzes A and B and determines the structure of C.
-
-Calling it again replaces the previous structure stored in the descriptor.
-
-* `descr` `[in]` descriptor
-* `A`, `B` `[in]` input matrices in canonical CSR format
-* `workspace_bytes` `[out]` workspace required by `rvsp_spgemm_compute`
-* `c_nnz_out` `[out]` exact number of nonzeros in C
-
-Returns `RVSP_SUCCESS` on success or an error status otherwise.
-
-### rvsp_spgemm_compute
-
-```c
-rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
-                                  const rvsp_csr_matrix_t *A,
-                                  const rvsp_csr_matrix_t *B,
-                                  rvsp_csr_matrix_t *C,
-                                  void *workspace);
-```
-
-Computes `C = A × B` using the structure from
-`rvsp_spgemm_work_estimation`.
-
-The caller provides storage for C. The `row_ptr`, `col_idx`, and `values`
-arrays must be large enough for `c_nnz_out` nonzeros.
-
-The caller also provides a workspace with at least `workspace_bytes` bytes.
-
-When A and B have the same sparsity pattern, repeated calls can reuse the
-previous analysis.
-
-* `descr` `[in]` descriptor with completed work estimation
-* `A`, `B` `[in]` input matrices
-* `C` `[in,out]` result matrix with caller allocated storage
-* `workspace` `[in]` scratch space
-
-Returns `RVSP_SUCCESS` on success or an error status otherwise.
-
-### rvsp_spgemm_get_op_counts
-
-```c
-rvsp_status_t rvsp_spgemm_get_op_counts(rvsp_spgemm_descr_t descr,
-                                        int64_t *op_counts_out, int32_t n);
-```
-
-Returns the number of intermediate products for each output row from the last
-work estimation.
-
-The values remain valid until the next call to
-`rvsp_spgemm_work_estimation`.
-
-* `descr` `[in]` descriptor
-* `op_counts_out` `[out]` array receiving the per-row counts
-* `n` `[in]` length of `op_counts_out`. Must be at least the number of
-  analyzed rows
-
-### rvsp_spgemm_invalidate_structure
-
-```c
-void rvsp_spgemm_invalidate_structure(rvsp_spgemm_descr_t descr);
-```
-
-Discards the cached output structure while keeping the rest of the analysis.
-
-The next call to `rvsp_spgemm_compute` will regenerate the column indices.
-
-* `descr` `[in]` descriptor
+[formats.md](formats.md) defines COO duplicate handling, CSC/transpose copying,
+rectangular BSR structural bitmaps, SELL-C-sigma permutations and ELL padding.
+Converters leave outputs unchanged on failure and allocate owned arrays.
+[sparse_operations.md](sparse_operations.md) defines checked CSR SpMV/SpMM,
+row-major dense strides, FP32/FP64 vector execution and scalar BSR/SELL SpMV.
+SpMV/SpMM public calls include input validation; raw math loops are separate.
+`rvsp_spmm_csr_rowpair_f32` is a separate FP32 experiment; the operation-scoped
+SpMM registry pins `RVSP_SPMM_ALGO_ROWPAIR_F32=1` and its distinct executor.
+See [the row-pair contract](spmm_pair.md). Neither it nor the window experiments
+replace existing public functions, algorithm identities or DEFAULT/AUTO policy.
 
 ## Status codes
 
-* `RVSP_SUCCESS` means the operation completed successfully
-* `RVSP_ERROR_NULL_POINTER` means a required pointer was NULL
-* `RVSP_ERROR_INVALID_ARGUMENT` means an argument was invalid or the API was
-  used in the wrong order
-* `RVSP_ERROR_UNSUPPORTED_BACKEND` means the requested backend, strategy, or
-  dtype is not available
-* `RVSP_ERROR_INVALID_CSR` means the input matrix does not satisfy the required
-  CSR format
-* `RVSP_ERROR_ALLOCATION_FAILED` means a memory allocation failed
+| Code | Meaning |
+| --- | --- |
+| SUCCESS (0) | Complete |
+| NULL_POINTER (-1) | Required storage missing |
+| INVALID_ARGUMENT (-2) | Invalid dimensions, capacity, alignment, alias or API order |
+| INVALID_CSR (-3) | Malformed/noncanonical input |
+| UNSUPPORTED_DTYPE (-4) | Precision not implemented for this path |
+| UNSUPPORTED_BACKEND (-5) | Algorithm/ISA/threading unavailable |
+| ALLOCATION_FAILED (-6) | Allocation refused/failed |
+| INDEX_OVERFLOW (-7) | Index or extent arithmetic cannot be represented |
+| INSUFFICIENT_WORKSPACE (-8) | Numeric budget or supplied scratch too short |
+| NUMERIC_OVERFLOW (-9) | Integer result cannot be represented |
 
-Use `rvsp_status_to_string` for a human readable description of a status code.
+`rvsp_status_to_string` returns descriptions. Floating-point accumulation can
+differ in last bits because of FMA/reduction order. INT8 scalar accumulation
+uses INT64 and rejects unrepresentable INT32 output. BF16/FP16 and INT32-input
+compute are not implemented. Modern reusable-plan output arrays and format
+payload allocations use checked extents, including size_t multiplication and
+maximum C object bounds where applicable. Tested platforms are 64-bit; this
+does not certify every historical raw kernel allocation on 32-bit targets.

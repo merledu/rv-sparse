@@ -67,7 +67,13 @@ bug, add a test that fails before the fix and passes after it.
 
 ## Adding a strategy
 
-The SpGEMM strategies shipped today share one Gustavson driver and differ only
+Read [the kernel preservation policy](docs/kernel_extension_policy.md) first.
+New kernels are additive: use a distinct source file, function symbol,
+algorithm identifier and registry name. Preserve existing implementations so
+researchers can reproduce comparisons. Never replace a generated kernel with
+an unrelated contribution. Correctness fixes need regression tests.
+
+The dense SPA strategies share one Gustavson driver and differ only
 in how they accumulate. Adding another strategy that follows this design uses
 the same pattern:
 
@@ -77,13 +83,20 @@ the same pattern:
 2. Declare `rvsp_spgemm_<name>_f32` and
    `rvsp_spgemm_<name>_f32_numeric` in
    `src/kernels/spgemm/rvsp_spgemm.h`. The `.inc` file emits both functions,
-   and `numeric_for()` needs the second one declared.
-3. Add the strategy to `rvsp_spgemm_algo_t` in
-   `include/rv_sparse_types.h`.
-4. Add the case to `numeric_for()` in `src/core/spgemm_descr.c`. Guard it with
-   `__riscv_vector` if it uses vector intrinsics.
-5. Add the source to `VECTOR_SRCS` in the Makefile if it must not be compiled
-   for scalar targets.
+   and the registry needs the second one declared.
+3. Append a unique explicit numeric ID to `rvsp_spgemm_algo_t` in
+   `include/rv_sparse_types.h`; never renumber an existing ID.
+4. Append an entry in `src/core/kernel_registry.c`, with a unique name and
+   numeric function. Use `RVV_FN` for an isolated vector implementation.
+   Dense FP32 strategies share the workspace/driver. A sparse executor must
+   also register its own checked workspace query; it must not inherit an
+   unrelated hash/heap allocation contract.
+5. Add vector-only sources to `VECTOR_SRCS` in Make and the vector source list
+   in CMake. Keep dispatcher/scalar objects compiled for RV64GC.
+6. Add reference comparisons, workspace/allocation tests, kernel documentation
+   and a benchmark entry. After validation run
+   `python3 tools/check_kernels.py --extend`, then commit the new source,
+   registry/ID and catalog together. This refuses to replace old kernels.
 
 The symbolic phase is shared, so a strategy following this design changes how
 values are accumulated but does not change the output structure.
@@ -125,7 +138,8 @@ the style of the existing kernels.
 
 ## Public API
 
-`include/rv_sparse.h` and `include/rv_sparse_types.h` are the public API.
+`include/rv_sparse.h`, `rv_sparse_types.h`, `rv_sparse_formats.h` and
+`rv_sparse_ops.h` are the public API.
 
 Keep the public API stable. Discuss any API change in an issue before
 implementing it.

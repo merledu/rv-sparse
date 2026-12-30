@@ -1,0 +1,32 @@
+{
+  "rvv-128": {
+    "rvv_usable": 1,
+    "vlen_bits": 128,
+    "scope": "calling thread at query time"
+  },
+  "rvv-256": {
+    "rvv_usable": 1,
+    "vlen_bits": 256,
+    "scope": "calling thread at query time"
+  },
+  "rvv-512": {
+    "rvv_usable": 1,
+    "vlen_bits": 512,
+    "scope": "calling thread at query time"
+  },
+  "rvv-disabled": {
+    "rvv_usable": 0,
+    "vlen_bits": null,
+    "scope": "calling thread at query time"
+  },
+  "gcc-rvv-256": {
+    "rvv_usable": 1,
+    "vlen_bits": 256,
+    "scope": "calling thread at query time"
+  },
+  "scalar-no-vector": {
+    "rvv_usable": 0,
+    "vlen_bits": null,
+    "scope": "calling thread at query time"
+  }
+}

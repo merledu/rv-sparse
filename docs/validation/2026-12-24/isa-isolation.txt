@@ -1,0 +1,1 @@
+ISA isolation: 37 scalar objects, 11 vector objects; expected instructions present

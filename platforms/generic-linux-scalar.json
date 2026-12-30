@@ -1,0 +1,18 @@
+{
+  "schema": 1, "id": "generic-linux-scalar",
+  "description": "Portable native Linux scalar reference and runner validation",
+  "system": "Linux", "machine": "any", "compilers": ["gcc", "clang"],
+  "rvv": false, "openmp": true, "scalar_isa": "rv64gc", "vector_isa": "rv64gcv",
+  "threads": [1, 2, 4], "build_jobs": 4,
+  "environment": {"OMP_DYNAMIC": "FALSE", "OMP_PROC_BIND": "close", "OMP_PLACES": "threads"},
+  "benchmark": {
+    "cases": ["tiny", "uniform", "banded", "blocks", "longtail", "hypersparse", "collision", "wide", "overlap", "occupancy"],
+    "algorithms": ["scalar", "hash", "hash-mix", "heap", "row-auto", "auto", "window", "span-heap"],
+    "modes": ["numeric", "values", "end-to-end"],
+    "scaling_algorithms": ["scalar", "hash", "span-heap"],
+    "scaling_cases": ["uniform", "wide", "overlap", "longtail", "hypersparse", "occupancy"],
+    "rhs_widths": [17, 137, 257],
+    "runs": 7, "blocks": 3, "batch": 20, "warmup": 3
+  },
+  "reported_hardware": {"source": "Template: copy this profile and set actual platform constraints before use."}
+}
