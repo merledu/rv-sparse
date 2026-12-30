@@ -143,6 +143,7 @@ extern "C"
         double spa_logical_bytes;  /* Logical traffic model, not measured bytes. */
         double spa_arithmetic_intensity;
         size_t workspace_bytes, retained_structure_bytes;
+        int planned_threads, last_threads_used;
     } rvsp_spgemm_stats_t;
 
 #ifdef __cplusplus

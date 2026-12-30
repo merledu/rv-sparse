@@ -113,6 +113,9 @@ extern "C"
     /* Numeric scratch budget. Set before work_estimation; SIZE_MAX is unlimited.
      * Does not limit retained output structure or temporary symbolic memory. */
     rvsp_status_t rvsp_spgemm_set_workspace_limit(rvsp_spgemm_descr_t descr, size_t bytes);
+    /* Explicit team size, 1..1024, set before analysis. Default is 1.
+     * Builds without OpenMP reject requests greater than one. */
+    rvsp_status_t rvsp_spgemm_set_threads(rvsp_spgemm_descr_t descr, int threads);
 
     /*
     * Analyzes the structure of A and B and determines the structure of C.

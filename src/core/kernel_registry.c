@@ -1,6 +1,11 @@
 /* Copyright (C) 2026 rv-sparse contributors
  * SPDX-License-Identifier: GPL-3.0-only */
 #include "kernel_registry.h"
+#ifdef _OPENMP
+#define THREADS 1
+#else
+#define THREADS 0
+#endif
 
 #if RVSP_HAVE_RVV
 #define RVV_FN(name) name
@@ -13,29 +18,29 @@
  * Keep unavailable kernels queryable so experiment records remain portable. */
 static const rvsp_kernel_entry_t kernels[] = {
     {{RVSP_SPGEMM_ALGO_DEFAULT, "scalar_spa_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "scalar", "dense SPA", 0, 0}, rvsp_spgemm_scalar_f32_numeric, NULL},
+      RVSP_DTYPE_FP32, "scalar", "dense SPA", 0, THREADS}, rvsp_spgemm_scalar_f32_numeric, NULL},
     {{RVSP_SPGEMM_ALGO_RVV, "rvv_indexed_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / ei32", 1, 0}, RVV_FN(rvsp_spgemm_rvv_f32_numeric), NULL},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / ei32", 1, THREADS}, RVV_FN(rvsp_spgemm_rvv_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_CONTIG, "rvv_contig_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / contiguous runs", 1, 0}, RVV_FN(rvsp_spgemm_contig_f32_numeric), NULL},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / contiguous runs", 1, THREADS}, RVV_FN(rvsp_spgemm_contig_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_ADAPTIVE, "rvv_adaptive_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / mixed spans", 1, 0}, RVV_FN(rvsp_spgemm_adaptive_f32_numeric), NULL},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / mixed spans", 1, THREADS}, RVV_FN(rvsp_spgemm_adaptive_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_VLA_M1, "rvv_vla_m1_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m1 / ei32+ei64", 1, 0}, RVV_FN(rvsp_spgemm_vla_m1_f32_numeric), NULL},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m1 / ei32+ei64", 1, THREADS}, RVV_FN(rvsp_spgemm_vla_m1_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_VLA_M2, "rvv_vla_m2_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m2 / ei32+ei64", 1, 0}, RVV_FN(rvsp_spgemm_vla_m2_f32_numeric), NULL},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m2 / ei32+ei64", 1, THREADS}, RVV_FN(rvsp_spgemm_vla_m2_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_VLA_M4, "rvv_vla_m4_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m4 / ei32+ei64", 1, 0}, RVV_FN(rvsp_spgemm_vla_m4_f32_numeric), NULL},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m4 / ei32+ei64", 1, THREADS}, RVV_FN(rvsp_spgemm_vla_m4_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_HASH, "scalar_hash_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "scalar", "open-addressed hash / half load", 0, 0}, NULL, rvsp_hash_numeric_f32},
+      RVSP_DTYPE_FP32, "scalar", "open-addressed hash / half load", 0, THREADS}, NULL, rvsp_hash_numeric_f32},
     {{RVSP_SPGEMM_ALGO_HEAP, "scalar_heap_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "scalar", "sorted multiway heap merge", 0, 0}, NULL, rvsp_heap_numeric_f32},
+      RVSP_DTYPE_FP32, "scalar", "sorted multiway heap merge", 0, THREADS}, NULL, rvsp_heap_numeric_f32},
     {{RVSP_SPGEMM_ALGO_AUTO, "auto_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "runtime", "deterministic structure heuristic", 0, 0}, rvsp_spgemm_scalar_f32_numeric, NULL},
+      RVSP_DTYPE_FP32, "runtime", "deterministic structure heuristic", 0, THREADS}, rvsp_spgemm_scalar_f32_numeric, NULL},
     {{RVSP_SPGEMM_ALGO_HASH_F64, "scalar_hash_f64", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP64, "scalar", "FP64 open-addressed hash", 0, 0}, NULL, rvsp_hash_numeric_f64},
+      RVSP_DTYPE_FP64, "scalar", "FP64 open-addressed hash", 0, THREADS}, NULL, rvsp_hash_numeric_f64},
     {{RVSP_SPGEMM_ALGO_ROW_AUTO, "scalar_row_auto_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "scalar", "row-local heap or hash", 0, 0}, NULL, rvsp_row_auto_numeric_f32},
+      RVSP_DTYPE_FP32, "scalar", "row-local heap or hash", 0, THREADS}, NULL, rvsp_row_auto_numeric_f32},
 };
 
 size_t rvsp_spgemm_kernel_count(void)
