@@ -21,6 +21,12 @@ target_include_directories(rvsparse PUBLIC
     $<INSTALL_INTERFACE:include>)
 target_compile_features(rvsparse PUBLIC c_std_11)
 target_compile_options(rvsparse PRIVATE -Wall -Wextra -Wpedantic)
+# Legacy policy experiments intentionally retain unselected static helpers.
+# Keep them available while preserving strict warnings for all modern sources.
+if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+    file(GLOB RVSP_LEGACY_SOURCES CONFIGURE_DEPENDS src/kernels/spgemm/legacy/*.c)
+    set_source_files_properties(${RVSP_LEGACY_SOURCES} PROPERTIES COMPILE_OPTIONS -Wno-unused-function)
+endif()
 if(NOT MSVC)
     target_link_libraries(rvsparse PUBLIC m)
 endif()

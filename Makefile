@@ -140,6 +140,8 @@ SRCS := $(filter-out $(EXCLUDED_SRCS),$(SRCS_ALL))
 
 OBJS := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
 VECTOR_OBJS := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(VECTOR_SRCS))
+LEGACY_OBJS := $(filter $(OBJ_DIR)/kernels/spgemm/legacy/%,$(OBJS))
+LEGACY_CFLAGS := -Wno-unused-function
 
 STATIC_LIB := $(LIB_DIR)/librvsparse.a
 
@@ -190,8 +192,8 @@ CONFIG_STAMP := $(OBJ_DIR)/.config
 FORCE:
 
 # Rebuild after changing compiler, ISA, optimization, tuning or OpenMP flags.
-$(CONFIG_STAMP): FORCE | dirs
-	@printf '%s\n' '$(CC)|$(AR)|$(BASE_CFLAGS)|$(VECTOR_CFLAGS)|$(LDFLAGS)|$(LDLIBS)|$(SRCS)' > $@.tmp
+$(CONFIG_STAMP): FORCE Makefile | dirs
+	@printf '%s\n' '$(CC)|$(AR)|$(BASE_CFLAGS)|$(VECTOR_CFLAGS)|$(LEGACY_CFLAGS)|$(LDFLAGS)|$(LDLIBS)|$(SRCS)' > $@.tmp
 	@cmp -s $@.tmp $@ || cp $@.tmp $@
 	@rm -f $@.tmp
 
@@ -204,6 +206,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c $(CONFIG_STAMP) | dirs
 	@$(CC) $(BASE_CFLAGS) -MMD -MP -c $< -o $@
 
 $(VECTOR_OBJS): private BASE_CFLAGS = $(VECTOR_CFLAGS)
+$(LEGACY_OBJS): private BASE_CFLAGS += $(LEGACY_CFLAGS)
 
 $(OBJ_DIR)/tools/%.o: $(TOOLS_SRC_DIR)/%.c $(CONFIG_STAMP) | dirs
 	@echo "  CC      $<"

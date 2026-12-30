@@ -25,6 +25,11 @@ Use GCC or Clang with a C11 standard library. On Windows, use MSYS2 UCRT GCC
 and `-G "MinGW Makefiles"` (with its bin directory on PATH). The standalone
 Microsoft C compiler is not currently a supported compiler.
 
+Strict Clang builds preserve all legacy policy helpers. Unused-function
+diagnostics are disabled only for those intentionally retained experimental
+translation units; modern sources retain the full warning set. Source files
+include the required final newline for strict C11 compilation.
+
 ```sh
 cmake -S . -B build/rvv -DCMAKE_TOOLCHAIN_FILE=cmake/riscv64-linux.cmake \
   -DRVSP_ENABLE_RVV=ON -DCMAKE_BUILD_TYPE=Release
