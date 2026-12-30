@@ -36,8 +36,9 @@ Output directories must be new; raw evidence is never silently overwritten.
 * `analysis_s`: one separately timed work-estimation call per process, after
   descriptor creation and before output allocation. Summary is over processes.
 
-Reference results come from preserved scalar one-shot SpGEMM. A volatile output
-consumer prevents elimination; validation checks canonical structure exactly
+Reference results come from preserved scalar one-shot SpGEMM. Compiler memory
+barriers expose all output stores between batch iterations, including under
+LTO; the SpGEMM checksum also consumes a value. Validation checks canonical structure exactly
 and values with absolute/relative FP32 tolerances. Failures abort rather than
 emitting successful timings. Unavailable kernels exit 77 and are recorded as
 skipped, never timed. Run scalar correctness tests independently as well.
@@ -131,3 +132,26 @@ flags. Compile each configuration in its own output directory and benchmark it
 with the same protocol before accepting it. These compile-time proposals are
 not reported as measured experiments. Cache tiling, prefetch and more complex
 cost-model training remain future work.
+
+## Conversion costs and format amortization
+
+```sh
+make bench
+python3 bench/run_formats.py --binary bin/bench/formats_bench \
+  --output bench/results/formats-01 --flags='-O3 -flto -march=native'
+```
+
+Three deterministic FP32 datasets (banded, fully populated 4x4 blocks, irregular
+rows) compare CSR, CSC conversion, BSR4x4, SELL4-sigma32, SELL8-sigma64 and ELL.
+Every conversion is checked by exact CSR round trip. SpMV is checked against
+scalar CSR. CSC has no SpMV executor and emits a blank compute field.
+
+Conversion timing includes allocation/construction, excludes validation and
+destruction, and uses warm allocation/cache state after warmups. SpMV timing
+includes each public wrapper's validation; SELL therefore includes permutation
+validation scratch allocation. Formats are shuffled between process blocks.
+The summary records padded slots, logical payload bytes, hierarchical bootstrap
+intervals, scalar SpMV ratios and `ceil(conversion/(CSR_time-format_time))`
+break-even counts. A slower format has no break-even count. These are local
+estimates for these workloads/boundaries, not universal format recommendations.
+Payload excludes descriptors, allocator slack and validation/transient peaks.

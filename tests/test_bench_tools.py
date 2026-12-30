@@ -6,6 +6,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
 from summarize_suite import summarize
 from tune import recommendations
+from run_formats import summarize_formats
 
 
 def sample(algorithm, time, block=0, **updates):
@@ -43,6 +44,16 @@ class BenchmarkAnalysis(unittest.TestCase):
         profile = recommendations(rows)
         self.assertEqual(profile[0]["algorithm"], "hash")
         self.assertIn("held-out", profile[0]["status"])
+
+    def test_format_amortization_and_non_amortizing_cases(self):
+        def row(fmt, conversion, mv):
+            return dict(dataset="blocks", format=fmt, rows="4", cols="4", nnz="8", slots="8",
+                        payload_bytes="64", block="0", conversion_s=str(conversion), spmv_s=str(mv), correct="1")
+        rows = [row("csr", 0, 2), row("bsr4x4", 5, 1), row("ell", 7, 3)]
+        output = {r["format"]: r for r in summarize_formats(rows, 100)}
+        self.assertEqual(output["bsr4x4"]["break_even_multiplies"], 5)
+        self.assertEqual(output["bsr4x4"]["spmv_speedup"], 2)
+        self.assertEqual(output["ell"]["break_even_multiplies"], "")
 
 
 if __name__ == "__main__": unittest.main()

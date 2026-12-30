@@ -236,9 +236,12 @@ test: all
 
 check: test
 
-bench: $(BIN_DIR)/bench/spgemm_bench
+bench: $(BIN_DIR)/bench/spgemm_bench $(BIN_DIR)/bench/formats_bench
 
-$(BIN_DIR)/bench/spgemm_bench: bench/spgemm_bench.c $(STATIC_LIB) | dirs
+$(BIN_DIR)/bench/spgemm_bench: bench/spgemm_bench.c bench/consume.h $(STATIC_LIB) | dirs
+	@$(CC) $(BASE_CFLAGS) $< -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
+
+$(BIN_DIR)/bench/formats_bench: bench/formats_bench.c bench/consume.h $(STATIC_LIB) | dirs
 	@$(CC) $(BASE_CFLAGS) $< -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
 
 examples: all

@@ -8,6 +8,7 @@
 #include <string.h>
 #include <time.h>
 #include "rv_sparse.h"
+#include "consume.h"
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -139,6 +140,7 @@ static void compute(plan *p, const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t
     require(rvsp_spgemm_compute(p->descr, a, b, &p->c, p->workspace));
 #endif
     if (p->c.nnz) result_sink += ((float *)p->c.values)[p->c.nnz - 1];
+    rvsp_bench_consume(p->c.values);
 }
 static void release(plan *p)
 {
