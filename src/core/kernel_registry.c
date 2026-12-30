@@ -13,19 +13,21 @@
  * Keep unavailable kernels queryable so experiment records remain portable. */
 static const rvsp_kernel_entry_t kernels[] = {
     {{RVSP_SPGEMM_ALGO_DEFAULT, "scalar_spa_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "scalar", "dense SPA", 0, 0}, rvsp_spgemm_scalar_f32_numeric},
+      RVSP_DTYPE_FP32, "scalar", "dense SPA", 0, 0}, rvsp_spgemm_scalar_f32_numeric, NULL},
     {{RVSP_SPGEMM_ALGO_RVV, "rvv_indexed_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / ei32", 1, 0}, RVV_FN(rvsp_spgemm_rvv_f32_numeric)},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / ei32", 1, 0}, RVV_FN(rvsp_spgemm_rvv_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_CONTIG, "rvv_contig_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / contiguous runs", 1, 0}, RVV_FN(rvsp_spgemm_contig_f32_numeric)},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / contiguous runs", 1, 0}, RVV_FN(rvsp_spgemm_contig_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_ADAPTIVE, "rvv_adaptive_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / mixed spans", 1, 0}, RVV_FN(rvsp_spgemm_adaptive_f32_numeric)},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / mixed spans", 1, 0}, RVV_FN(rvsp_spgemm_adaptive_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_VLA_M1, "rvv_vla_m1_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m1 / ei32+ei64", 1, 0}, RVV_FN(rvsp_spgemm_vla_m1_f32_numeric)},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m1 / ei32+ei64", 1, 0}, RVV_FN(rvsp_spgemm_vla_m1_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_VLA_M2, "rvv_vla_m2_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m2 / ei32+ei64", 1, 0}, RVV_FN(rvsp_spgemm_vla_m2_f32_numeric)},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m2 / ei32+ei64", 1, 0}, RVV_FN(rvsp_spgemm_vla_m2_f32_numeric), NULL},
     {{RVSP_SPGEMM_ALGO_VLA_M4, "rvv_vla_m4_f32", "SpGEMM", RVSP_FORMAT_CSR,
-      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m4 / ei32+ei64", 1, 0}, RVV_FN(rvsp_spgemm_vla_m4_f32_numeric)},
+      RVSP_DTYPE_FP32, "rv64gcv", "dense SPA / VLA m4 / ei32+ei64", 1, 0}, RVV_FN(rvsp_spgemm_vla_m4_f32_numeric), NULL},
+    {{RVSP_SPGEMM_ALGO_HASH, "scalar_hash_f32", "SpGEMM", RVSP_FORMAT_CSR,
+      RVSP_DTYPE_FP32, "scalar", "open-addressed hash / half load", 0, 0}, NULL, rvsp_hash_numeric_f32},
 };
 
 size_t rvsp_spgemm_kernel_count(void)
@@ -49,5 +51,6 @@ const rvsp_kernel_entry_t *rvsp_kernel_find(rvsp_spgemm_algo_t algo)
 int rvsp_spgemm_kernel_available(rvsp_spgemm_algo_t algo)
 {
     const rvsp_kernel_entry_t *entry = rvsp_kernel_find(algo);
-    return entry && entry->numeric && (!entry->info.requires_rvv || rvsp_rvv_available());
+    return entry && (entry->numeric || entry->sparse_numeric) &&
+           (!entry->info.requires_rvv || rvsp_rvv_available());
 }

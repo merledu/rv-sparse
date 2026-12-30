@@ -37,6 +37,10 @@ const char *rvsp_status_to_string(rvsp_status_t status)
         return "unsupported backend";
     case RVSP_ERROR_ALLOCATION_FAILED:
         return "allocation failed";
+    case RVSP_ERROR_INDEX_OVERFLOW:
+        return "index capacity exceeded";
+    case RVSP_ERROR_INSUFFICIENT_WORKSPACE:
+        return "insufficient workspace";
     default:
         return "unknown error";
     }

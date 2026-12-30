@@ -26,7 +26,9 @@ extern "C"
         RVSP_ERROR_INVALID_CSR = -3,
         RVSP_ERROR_UNSUPPORTED_DTYPE = -4,
         RVSP_ERROR_UNSUPPORTED_BACKEND = -5,
-        RVSP_ERROR_ALLOCATION_FAILED = -6
+        RVSP_ERROR_ALLOCATION_FAILED = -6,
+        RVSP_ERROR_INDEX_OVERFLOW = -7,
+        RVSP_ERROR_INSUFFICIENT_WORKSPACE = -8
     } rvsp_status_t;
 
     typedef enum
@@ -95,7 +97,8 @@ extern "C"
         RVSP_SPGEMM_ALGO_ADAPTIVE = 3, /* selects between available strategies */
         RVSP_SPGEMM_ALGO_VLA_M1 = 4,
         RVSP_SPGEMM_ALGO_VLA_M2 = 5,
-        RVSP_SPGEMM_ALGO_VLA_M4 = 6
+        RVSP_SPGEMM_ALGO_VLA_M4 = 6,
+        RVSP_SPGEMM_ALGO_HASH = 7
     } rvsp_spgemm_algo_t;
 
     typedef struct

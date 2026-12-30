@@ -24,6 +24,7 @@ struct rvsp_spgemm_descr
 
     /* Structure computed during work_estimation. */
     int32_t *c_row_ptr;
+    int32_t *c_col_idx; /* Sparse symbolic paths retain the complete structure. */
     int32_t c_nnz;
     int64_t *op_counts;
 
@@ -35,6 +36,7 @@ struct rvsp_spgemm_descr
     int32_t b_rows, b_cols, b_nnz;
 
     size_t workspace_bytes;
+    size_t sparse_capacity;
 };
 
 /* Vector strategies resolve to NULL on a non-vector build, which surfaces as
@@ -91,6 +93,7 @@ void rvsp_spgemm_descr_destroy(rvsp_spgemm_descr_t descr)
     }
 
     free(descr->c_row_ptr);
+    free(descr->c_col_idx);
     free(descr->op_counts);
     free(descr);
 }
@@ -110,7 +113,7 @@ rvsp_status_t rvsp_spgemm_set_algo(rvsp_spgemm_descr_t descr,
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
-    if (numeric_for(algo) == NULL)
+    if (!rvsp_spgemm_kernel_available(algo))
     {
         return RVSP_ERROR_UNSUPPORTED_BACKEND;
     }
@@ -200,12 +203,28 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
 
     /* Re-estimating discards any structure from a previous call. */
     free(descr->c_row_ptr);
+    free(descr->c_col_idx);
     free(descr->op_counts);
     descr->c_row_ptr = NULL;
+    descr->c_col_idx = NULL;
     descr->op_counts = NULL;
     descr->filled_into = NULL;
     descr->estimated = 0;
     descr->c_nnz = 0;
+
+    if (descr->algo == RVSP_SPGEMM_ALGO_HASH) {
+        int32_t max_row = 0;
+        status = rvsp_merge_symbolic(A, B, &descr->c_row_ptr,
+            &descr->c_col_idx, &descr->op_counts, &max_row);
+        if (status != RVSP_SUCCESS)
+            return status;
+        descr->sparse_capacity = rvsp_hash_capacity(max_row);
+        if (!descr->sparse_capacity)
+            return RVSP_ERROR_ALLOCATION_FAILED;
+        descr->workspace_bytes = descr->sparse_capacity * (sizeof(int32_t) + sizeof(float));
+        descr->c_nnz = descr->c_row_ptr[A->rows];
+        goto capture_dimensions;
+    }
 
     void *count_ws = malloc(rvsp_count_ws_bytes(B->cols));
     int32_t *c_row_ptr =
@@ -248,7 +267,9 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->c_row_ptr = c_row_ptr;
     descr->op_counts = op_counts;
     descr->c_nnz = (int32_t)total_nnz;
+    descr->workspace_bytes = rvsp_compute_ws_bytes(B->cols);
 
+capture_dimensions:
     descr->a_rows = A->rows;
     descr->a_cols = A->cols;
     descr->a_nnz = A->nnz;
@@ -256,7 +277,6 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->b_cols = B->cols;
     descr->b_nnz = B->nnz;
 
-    descr->workspace_bytes = rvsp_compute_ws_bytes(B->cols);
     descr->estimated = 1;
 
     *workspace_bytes = descr->workspace_bytes;
@@ -327,12 +347,23 @@ rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
-    const rvsp_numeric_fn numeric = numeric_for(descr->algo);
-
-    if (numeric == NULL)
+    const rvsp_kernel_entry_t *entry = rvsp_kernel_find(descr->algo);
+    if (!rvsp_spgemm_kernel_available(descr->algo))
     {
         return RVSP_ERROR_UNSUPPORTED_BACKEND;
     }
+
+    if (entry->sparse_numeric) {
+        memcpy(C->row_ptr, descr->c_row_ptr,
+               ((size_t)descr->a_rows + 1) * sizeof(int32_t));
+        if (descr->c_nnz > 0)
+            memcpy(C->col_idx, descr->c_col_idx, (size_t)descr->c_nnz * sizeof(int32_t));
+        entry->sparse_numeric(A, B, C, workspace, descr->sparse_capacity);
+        C->nnz = descr->c_nnz;
+        C->format = RVSP_FORMAT_CSR;
+        return RVSP_SUCCESS;
+    }
+    const rvsp_numeric_fn numeric = numeric_for(descr->algo);
 
     rvsp_ws_t ws;
     rvsp_compute_ws_bind(&ws, workspace, descr->b_cols);

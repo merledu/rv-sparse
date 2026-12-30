@@ -1,0 +1,40 @@
+# SpGEMM algorithms and workspace
+
+Let P be the number of structural intermediate products, Z the output nnz,
+N the number of B columns, F the maximum A row length, and U the maximum output
+row length. Explicit input zeros contribute to the structure; exact numerical
+cancellation retains an output entry. All inputs are canonical CSR.
+
+## Preserved dense SPA family (IDs 0–6)
+
+Gustavson accumulation performs O(P + Z) numeric work using O(N) scratch.
+Dense markers determine row unions, followed by insertion/radix sorting.
+Scalar and each vector strategy remain independently selectable. Numeric
+execution uses caller scratch and performs no allocation. Existing raw kernel
+entry points remain available for historical benchmarks.
+
+## Open-addressed hash (ID 7)
+
+Symbolic analysis uses a sorted multiway row union, requiring O(F) temporary
+heap storage and O(Z + rows) retained structure. It performs O(P log(F + 1))
+work and does not allocate a dense marker indexed by B.cols. The merge order
+uses column then A position as a deterministic tie breaker.
+
+Numeric accumulation uses linear probing with multiplicative hashing and a
+power-of-two capacity at least twice U. Keys are int32 and values FP32. It
+uses 8*capacity bytes, expected O(P + Z) work and a load factor <= 0.5.
+Adversarial collisions can increase the worst-case cost to O(P*U). Each key
+starts at zero on first touch; draining follows the cached canonical structure.
+Only touched slots are cleared between rows. All values are drained before
+deleting keys, so deletion cannot break lookup chains. No allocation or sort
+occurs during numeric execution. B can have INT32_MAX columns with tiny output.
+
+The plan owns sorted output columns and per-row product counts; values can
+change without repeated symbolic analysis. Changing input indices requires
+new work estimation. A descriptor and its workspace are not concurrently
+reentrant; independent descriptors and workspaces are safe to use concurrently.
+
+Tests include hand-computed cases, randomized dense-reference products, empty
+shapes/rows, long irregular tails, repeated contributions, cancellation,
+dirty workspace reuse and hypersparse dimensions. Native RVV performance is
+pending; benchmark results belong in the reproducible performance report.
