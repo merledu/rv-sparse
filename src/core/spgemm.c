@@ -99,19 +99,21 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
     }
 
     /*
-     * Compute writes directly into the caller-owned C buffers.
+     * Compute into a temporary result so C remains valid on failure and
+     * can safely alias either input matrix.
      */
-    C->rows = A->rows;
-    C->cols = B->cols;
-    C->nnz = c_nnz;
-    C->row_ptr = c_row_ptr;
-    C->col_idx = c_col_idx;
-    C->values = c_values;
-    C->dtype = RVSP_DTYPE_FP32;
-    C->format = RVSP_FORMAT_CSR;
-    C->owns_data = 1;
+    rvsp_csr_matrix_t result = {0};
+    result.rows = A->rows;
+    result.cols = B->cols;
+    result.nnz = c_nnz;
+    result.row_ptr = c_row_ptr;
+    result.col_idx = c_col_idx;
+    result.values = c_values;
+    result.dtype = RVSP_DTYPE_FP32;
+    result.format = RVSP_FORMAT_CSR;
+    result.owns_data = 1;
 
-    status = rvsp_spgemm_compute(descr, A, B, C, workspace);
+    status = rvsp_spgemm_compute(descr, A, B, &result, workspace);
 
     free(workspace);
     rvsp_spgemm_descr_destroy(descr);
@@ -121,15 +123,18 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
         free(c_row_ptr);
         free(c_col_idx);
         free(c_values);
-
-        C->row_ptr = NULL;
-        C->col_idx = NULL;
-        C->values = NULL;
-        C->nnz = 0;
-        C->owns_data = 0;
+        return status;
     }
 
-    return status;
+    if (C->owns_data)
+    {
+        free(C->row_ptr);
+        free(C->col_idx);
+        free(C->values);
+    }
+
+    *C = result;
+    return RVSP_SUCCESS;
 }
 
 rvsp_status_t rvsp_spgemm_csr(const rvsp_csr_matrix_t *A,

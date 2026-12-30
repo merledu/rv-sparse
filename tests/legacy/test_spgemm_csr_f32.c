@@ -91,6 +91,15 @@ int main(void)
     assert(float_equal(c_values[1], 10.0f));
     assert(float_equal(c_values[2], 15.0f));
 
+    /* Reusing an owned output must replace it without leaking memory. */
+    status = rvsp_spgemm_csr(&A, &B, &C, &options);
+    assert(status == RVSP_SUCCESS);
+    assert(C.nnz == 3);
+    c_values = (float *)C.values;
+    assert(float_equal(c_values[0], 4.0f));
+    assert(float_equal(c_values[1], 10.0f));
+    assert(float_equal(c_values[2], 15.0f));
+
     rvsp_csr_destroy(&A);
     rvsp_csr_destroy(&B);
     rvsp_csr_destroy(&C);
