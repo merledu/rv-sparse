@@ -5,13 +5,7 @@
 #include "rv_sparse.h"
 #include "../kernels/spgemm/rvsp_spgemm.h"
 
-#ifndef RVSP_HAVE_RVV
-#if defined(__riscv_vector)
-#define RVSP_HAVE_RVV 1
-#else
-#define RVSP_HAVE_RVV 0
-#endif
-#endif
+#include "config.h"
 
 typedef void (*rvsp_numeric_fn)(RVSP_NUMERIC_PARAMS);
 typedef void (*rvsp_sparse_numeric_fn)(const rvsp_csr_matrix_t *,

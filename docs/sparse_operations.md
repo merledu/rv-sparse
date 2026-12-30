@@ -29,3 +29,26 @@ Tests compare against direct CSR/dense reference calculations, cover empty
 rows, stored zeros, rectangular edges, several slice/block sizes, dense-stride
 padding, RHS tails, unsupported backends and extent overflow. Native RVV timing
 and same-hardware competitor evaluation are reported separately when available.
+
+## RVV CSR executors
+
+Separate FP32 and FP64 RV64GCV sources instantiate a shared VLA implementation.
+Explicit `RVSP_BACKEND_RVV_INTRINSICS` requires runtime vector-state availability;
+AUTO chooses RVV when available and otherwise scalar. Scalar selection stays
+available for comparisons. The mixed-ISA build keeps dispatch outside vector
+translation units.
+
+SpMV loads values and indices, gathers x, multiplies and reduces each actual-VL
+chunk into a scalar sum. ei64 widening handles byte offsets exceeding ei32.
+The reduction order is implementation-dependent and can differ from scalar.
+FP32 uses e32,m2 with u32,m2 indices; FP64 uses e64,m2 with u32,m1 indices, matching
+lane counts. Reduction seed/configuration overhead makes short rows a likely
+limitation; no native speedup is assumed.
+
+SpMM holds an entire actual-VL RHS tile in vector registers while streaming all
+contributing B rows using unit-stride loads and vfmacc.vf. It stores C once per
+tile, eliminating repeated accumulator loads/stores across the sparse row.
+FP32/FP64 use LMUL=2 and advance by returned VL, including RHS tails. There is
+no scratch allocation in either raw executor. Sparse-row and RHS tiling tradeoffs
+still require native hardware measurement. FP64 needs the full standard V/D
+capabilities implied by RV64GCV; no BF16/FP16 instructions are assumed.

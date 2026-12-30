@@ -2,13 +2,16 @@
  * SPDX-License-Identifier: GPL-3.0-only */
 #include "rv_sparse_ops.h"
 #include "../kernels/level2/ops_internal.h"
+#include "config.h"
 static rvsp_status_t check(const rvsp_csr_matrix_t *a, rvsp_backend_t backend)
 {
     rvsp_status_t status = rvsp_csr_validate_canonical(a);
     if (status != RVSP_SUCCESS) return status;
     if (a->dtype != RVSP_DTYPE_FP32 && a->dtype != RVSP_DTYPE_FP64)
         return RVSP_ERROR_UNSUPPORTED_DTYPE;
-    if (backend != RVSP_BACKEND_SCALAR && backend != RVSP_BACKEND_AUTO)
+    if (backend != RVSP_BACKEND_SCALAR && backend != RVSP_BACKEND_AUTO && backend != RVSP_BACKEND_RVV_INTRINSICS)
+        return RVSP_ERROR_UNSUPPORTED_BACKEND;
+    if (backend == RVSP_BACKEND_RVV_INTRINSICS && !rvsp_rvv_available())
         return RVSP_ERROR_UNSUPPORTED_BACKEND;
     return RVSP_SUCCESS;
 }
@@ -19,6 +22,13 @@ rvsp_status_t rvsp_spmv_csr(const rvsp_csr_matrix_t *a, const void *x, void *y,
     if (status != RVSP_SUCCESS) return status;
     if ((a->nnz && !x) || (a->rows && !y)) return RVSP_ERROR_NULL_POINTER;
     if (x && x == y) return RVSP_ERROR_INVALID_ARGUMENT;
+#if RVSP_HAVE_RVV
+    if (backend != RVSP_BACKEND_SCALAR && rvsp_rvv_available()) {
+        if (a->dtype == RVSP_DTYPE_FP32) rvsp_spmv_rvv_f32(a, x, y);
+        else rvsp_spmv_rvv_f64(a, x, y);
+        return RVSP_SUCCESS;
+    }
+#endif
     if (a->dtype == RVSP_DTYPE_FP32) rvsp_spmv_scalar_f32(a, x, y);
     else rvsp_spmv_scalar_f64(a, x, y);
     return RVSP_SUCCESS;
@@ -41,6 +51,13 @@ rvsp_status_t rvsp_spmm_csr(const rvsp_csr_matrix_t *a, const void *b, size_t ld
         return RVSP_ERROR_INDEX_OVERFLOW;
     if ((a->nnz && !b) || (a->rows && !c)) return RVSP_ERROR_NULL_POINTER;
     if (b && b == c) return RVSP_ERROR_INVALID_ARGUMENT;
+#if RVSP_HAVE_RVV
+    if (backend != RVSP_BACKEND_SCALAR && rvsp_rvv_available()) {
+        if (a->dtype == RVSP_DTYPE_FP32) rvsp_spmm_rvv_f32(a, b, ldb, nrhs, c, ldc);
+        else rvsp_spmm_rvv_f64(a, b, ldb, nrhs, c, ldc);
+        return RVSP_SUCCESS;
+    }
+#endif
     if (a->dtype == RVSP_DTYPE_FP32) rvsp_spmm_scalar_f32(a, b, ldb, nrhs, c, ldc);
     else rvsp_spmm_scalar_f64(a, b, ldb, nrhs, c, ldc);
     return RVSP_SUCCESS;
