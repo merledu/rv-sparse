@@ -341,7 +341,7 @@ def add_speedups(
 ):
     """Attach cross-build and within-build speedups plus bootstrap CIs."""
     base_time = {}
-    base_times = {}
+    base_keys = {}
     same_build_base_time = {}
 
     # If a baseline appears in a tunable sweep, always prefer the default
@@ -372,7 +372,7 @@ def add_speedups(
             or cflags == NO_CFLAGS
         ):
             base_time[matrix_key] = entry["time_median"]
-            base_times[matrix_key] = entry["_times"]
+            base_keys[matrix_key] = key
 
     missing = set()
 
@@ -406,23 +406,15 @@ def add_speedups(
             else float("nan")
         )
 
-        if (
-            _is_baseline(
-                key,
-                entry,
-                base_build,
-                baseline_kernel,
-                baseline_build,
-            )
-            and entry["time_median"] == base_median
-        ):
+        # A tuned variant may tie the reference median with different samples.
+        if key == base_keys[matrix_key]:
             entry["speedup_lo"] = 1.0
             entry["speedup_hi"] = 1.0
             entry["significant"] = None
             continue
 
         lo, hi = _bootstrap_speedup_ci(
-            base_times[matrix_key],
+            summary[base_keys[matrix_key]]["_times"],
             entry["_times"],
         )
 
