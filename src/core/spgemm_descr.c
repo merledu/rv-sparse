@@ -33,6 +33,7 @@ struct rvsp_spgemm_descr
     int32_t b_rows, b_cols, b_nnz;
 
     size_t workspace_bytes;
+    size_t workspace_limit;
     size_t sparse_capacity;
 };
 
@@ -76,6 +77,7 @@ rvsp_status_t rvsp_spgemm_descr_create(rvsp_spgemm_descr_t *descr)
     }
 
     d->algo = RVSP_SPGEMM_ALGO_DEFAULT;
+    d->workspace_limit = SIZE_MAX;
 
     *descr = d;
 
@@ -117,6 +119,14 @@ rvsp_status_t rvsp_spgemm_set_algo(rvsp_spgemm_descr_t descr,
 
     descr->algo = algo;
 
+    return RVSP_SUCCESS;
+}
+
+rvsp_status_t rvsp_spgemm_set_workspace_limit(rvsp_spgemm_descr_t descr, size_t bytes)
+{
+    if (!descr) return RVSP_ERROR_NULL_POINTER;
+    if (descr->estimated) return RVSP_ERROR_INVALID_ARGUMENT;
+    descr->workspace_limit = bytes;
     return RVSP_SUCCESS;
 }
 
@@ -224,6 +234,8 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
         }
         if (!descr->workspace_bytes)
             return RVSP_ERROR_ALLOCATION_FAILED;
+        if (descr->workspace_bytes > descr->workspace_limit)
+            return RVSP_ERROR_INSUFFICIENT_WORKSPACE;
         descr->c_nnz = descr->c_row_ptr[A->rows];
         goto capture_dimensions;
     }
@@ -231,6 +243,8 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     if ((size_t)B->cols > (SIZE_MAX - 256) / 5 ||
         (size_t)A->rows + 1 > SIZE_MAX / sizeof(int64_t))
         return RVSP_ERROR_INDEX_OVERFLOW;
+    if ((size_t)(B->cols > 0 ? B->cols : 1) * sizeof(float) > descr->workspace_limit)
+        return RVSP_ERROR_INSUFFICIENT_WORKSPACE;
 
     void *count_ws = malloc(rvsp_count_ws_bytes(B->cols));
     int32_t *c_row_ptr =
@@ -302,7 +316,7 @@ capture_dimensions:
     return RVSP_SUCCESS;
 }
 
-rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
+static rvsp_status_t compute_impl(rvsp_spgemm_descr_t descr,
                                   const rvsp_csr_matrix_t *A,
                                   const rvsp_csr_matrix_t *B,
                                   rvsp_csr_matrix_t *C,
@@ -407,6 +421,27 @@ rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
     C->format = RVSP_FORMAT_CSR;
 
     return RVSP_SUCCESS;
+}
+
+rvsp_status_t rvsp_spgemm_compute_checked(rvsp_spgemm_descr_t descr,
+    const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B,
+    rvsp_csr_matrix_t *C, void *workspace, size_t workspace_bytes)
+{
+    if (!descr || !C || !workspace) return RVSP_ERROR_NULL_POINTER;
+    if (!descr->estimated) return RVSP_ERROR_INVALID_ARGUMENT;
+    if (workspace_bytes < descr->workspace_bytes)
+        return RVSP_ERROR_INSUFFICIENT_WORKSPACE;
+    if ((uintptr_t)workspace % _Alignof(float))
+        return RVSP_ERROR_INVALID_ARGUMENT;
+    return compute_impl(descr, A, B, C, workspace);
+}
+
+rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
+    const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B,
+    rvsp_csr_matrix_t *C, void *workspace)
+{
+    /* Original API cannot discover caller allocation size. */
+    return rvsp_spgemm_compute_checked(descr, A, B, C, workspace, SIZE_MAX);
 }
 
 rvsp_status_t rvsp_spgemm_get_op_counts(rvsp_spgemm_descr_t descr,

@@ -108,6 +108,10 @@ extern "C"
     rvsp_status_t rvsp_spgemm_set_algo(rvsp_spgemm_descr_t descr,
                                     rvsp_spgemm_algo_t algo);
 
+    /* Numeric scratch budget. Set before work_estimation; SIZE_MAX is unlimited.
+     * Does not limit retained output structure or temporary symbolic memory. */
+    rvsp_status_t rvsp_spgemm_set_workspace_limit(rvsp_spgemm_descr_t descr, size_t bytes);
+
     /*
     * Analyzes the structure of A and B and determines the structure of C.
     *
@@ -136,6 +140,12 @@ extern "C"
                                     const rvsp_csr_matrix_t *B,
                                     rvsp_csr_matrix_t *C,
                                     void *workspace);
+
+    /* Preferred sized API. Rejects short or misaligned scratch before writing
+     * output. Scratch must be aligned for the result datatype (malloc suffices). */
+    rvsp_status_t rvsp_spgemm_compute_checked(rvsp_spgemm_descr_t descr,
+        const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B,
+        rvsp_csr_matrix_t *C, void *workspace, size_t workspace_bytes);
 
     /*
     * Returns the intermediate product count for each output row.
