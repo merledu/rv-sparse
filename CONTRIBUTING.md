@@ -67,6 +67,12 @@ bug, add a test that fails before the fix and passes after it.
 
 ## Adding a strategy
 
+Read [the kernel preservation policy](docs/kernel_extension_policy.md) first.
+New kernels are additive: use a distinct source file, function symbol,
+algorithm identifier and registry name. Preserve existing implementations so
+researchers can reproduce comparisons. Never replace a generated kernel with
+an unrelated contribution. Correctness fixes need regression tests.
+
 The SpGEMM strategies shipped today share one Gustavson driver and differ only
 in how they accumulate. Adding another strategy that follows this design uses
 the same pattern:
