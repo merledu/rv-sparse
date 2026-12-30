@@ -14,6 +14,21 @@ typedef struct {
     int owns_data;
 } rvsp_csc_matrix_t;
 
+typedef struct {
+    int32_t rows, cols, block_rows, block_cols, nnzb;
+    int32_t *row_ptr, *col_idx;
+    float *values; /* Row-major dense blocks. */
+    uint8_t *present; /* Packed structural bits; NULL means all block entries. */
+    size_t value_count;
+    int owns_data;
+} rvsp_bsr_matrix_t;
+
+rvsp_status_t rvsp_csr_to_bsr(const rvsp_csr_matrix_t *A, int32_t block_rows,
+                            int32_t block_cols, rvsp_bsr_matrix_t *B);
+rvsp_status_t rvsp_bsr_to_csr(const rvsp_bsr_matrix_t *A, rvsp_csr_matrix_t *C);
+rvsp_status_t rvsp_bsr_validate(const rvsp_bsr_matrix_t *A);
+void rvsp_bsr_destroy(rvsp_bsr_matrix_t *A);
+
 /* Stable duplicate summation in original input order. Stored zeros retained.
  * FP32 and FP64; all returned arrays are owned by C. Output must be vacant. */
 rvsp_status_t rvsp_coo_to_csr(int32_t rows, int32_t cols, int32_t nnz,
