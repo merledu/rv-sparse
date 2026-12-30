@@ -22,7 +22,25 @@ typedef struct { rvsp_spgemm_descr_t descr; rvsp_csr_matrix_t c;
     void *workspace; size_t bytes; double analysis_s; int values_only; } plan;
 static volatile double result_sink;
 static uint32_t rng;
-static uint32_t next_random(void) { rng = rng * UINT32_C(1664525) + UINT32_C(1013904223); return rng; }
+static uint32_t next_random(void)
+{
+    /* Avoid the short low-bit cycles of an LCG when cols is a power of two. */
+    rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+    return rng;
+}
+static uint64_t matrix_signature(uint64_t hash, const rvsp_csr_matrix_t *a)
+{
+    hash = (hash ^ (uint32_t)a->rows) * UINT64_C(1099511628211);
+    hash = (hash ^ (uint32_t)a->cols) * UINT64_C(1099511628211);
+    for (int32_t r = 0; r <= a->rows; ++r)
+        hash = (hash ^ (uint32_t)a->row_ptr[r]) * UINT64_C(1099511628211);
+    for (int32_t p = 0; p < a->nnz; ++p) {
+        uint32_t bits; memcpy(&bits, (float *)a->values + p, sizeof(bits));
+        hash = (hash ^ (uint32_t)a->col_idx[p]) * UINT64_C(1099511628211);
+        hash = (hash ^ bits) * UINT64_C(1099511628211);
+    }
+    return hash;
+}
 static double now(void)
 {
 #ifdef _WIN32
@@ -196,6 +214,7 @@ int main(int argc, char **argv)
     else if (strcmp(family, "uniform")) return 2;
     rng = seed;
     rvsp_csr_matrix_t a = generate(m, k, da, family, 0), b = generate(k, n, db, family, 1), reference;
+    uint64_t signature = matrix_signature(matrix_signature(UINT64_C(14695981039346656037), &a), &b);
     require(rvsp_spgemm_csr(&a, &b, &reference, NULL));
     plan p = prepare(&a, &b, id, threads, !strcmp(mode, "values")); compute(&p, &a, &b); validate(&p.c, &reference);
     int64_t *ops = allocate((size_t)m, sizeof(int64_t));
@@ -207,7 +226,7 @@ int main(int argc, char **argv)
     require(rvsp_spgemm_get_selected_kernel(p.descr, &info, &reason)); selected = info->name;
     rvsp_spgemm_stats_t stats; require(rvsp_spgemm_get_stats(p.descr, &stats)); retained = stats.retained_structure_bytes;
 #endif
-    if (header) puts("case,algorithm,selected,dtype,threads,rows,k,cols,nnz_a,nnz_b,nnz_c,products,analysis_s,workspace_bytes,retained_payload_bytes,mode,batch,run,time_s,correct");
+    if (header) puts("case,algorithm,selected,dtype,threads,rows,k,cols,nnz_a,nnz_b,nnz_c,products,input_signature,analysis_s,workspace_bytes,retained_payload_bytes,mode,batch,run,time_s,correct");
     for (int run = -warmup; run < runs; ++run) {
         double elapsed = 0;
         if (strcmp(mode, "end-to-end")) {
@@ -227,9 +246,9 @@ int main(int argc, char **argv)
         }
         elapsed /= batch;
         validate(&p.c, &reference); /* Untimed, after every sample. */
-        if (run >= 0) printf("%s,%s,%s,f32,%d,%d,%d,%d,%d,%d,%d,%lld,%.12g,%zu,%zu,%s,%d,%d,%.12g,1\n",
+        if (run >= 0) printf("%s,%s,%s,f32,%d,%d,%d,%d,%d,%d,%d,%lld,%016llx,%.12g,%zu,%zu,%s,%d,%d,%.12g,1\n",
             family, name, selected, threads, m, k, n, a.nnz, b.nnz, p.c.nnz,
-            (long long)products, p.analysis_s, p.bytes, retained, mode, batch, run, elapsed);
+            (long long)products, (unsigned long long)signature, p.analysis_s, p.bytes, retained, mode, batch, run, elapsed);
     }
     release(&p); rvsp_csr_destroy(&a); rvsp_csr_destroy(&b); rvsp_csr_destroy(&reference);
     return 0;

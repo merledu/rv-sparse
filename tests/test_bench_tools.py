@@ -11,7 +11,7 @@ from tune import recommendations
 def sample(algorithm, time, block=0, **updates):
     row = dict(binary_label="current", case="tiny", algorithm=algorithm, mode="numeric", threads="1",
                matrix_seed="42", batch="2", rows="1", k="1", cols="1", nnz_a="1", nnz_b="1",
-               nnz_c="1", products="1", time_s=str(time), correct="1", block=str(block),
+               nnz_c="1", products="1", input_signature="abc", time_s=str(time), correct="1", block=str(block),
                workspace_bytes="4", retained_payload_bytes="16", analysis_s="0.1", selected=algorithm, dtype="f32")
     row.update(updates)
     return row
@@ -30,6 +30,8 @@ class BenchmarkAnalysis(unittest.TestCase):
             with self.assertRaises(ValueError): summarize([row], replicates=100)
         with self.assertRaises(ValueError):
             summarize([sample("scalar", 2), sample("hash", 1, products="2")], replicates=100)
+        with self.assertRaises(ValueError):
+            summarize([sample("scalar", 2), sample("hash", 1, input_signature="different")], replicates=100)
 
     def test_never_mix_threads(self):
         rows = [sample("scalar", 2), sample("hash", 1, threads="4")]

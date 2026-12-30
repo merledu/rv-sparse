@@ -10,7 +10,7 @@ import random
 import statistics
 
 GROUP = ["binary_label", "case", "algorithm", "mode", "threads", "matrix_seed", "batch", "dtype"]
-SHAPE = ["rows", "k", "cols", "nnz_a", "nnz_b", "nnz_c", "products"]
+SHAPE = ["rows", "k", "cols", "nnz_a", "nnz_b", "nnz_c", "products", "input_signature"]
 
 
 def percentile(ordered, fraction):

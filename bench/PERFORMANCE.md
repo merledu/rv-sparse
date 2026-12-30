@@ -50,12 +50,15 @@ defaults as a controlled hardware performance certification.
 
 ## Workloads and diagnostics
 
-All new harness workloads are FP32 and reproducibly generated from canonical
+All new harness workloads are FP32 and reproducibly generated with xorshift32
+(nonzero seed) from canonical
 rows: tiny, random uniform, banded, contiguous blocks, long-tail row lengths,
 hypersparse wide output, and adversarial hash collisions. Stored numerical
 zeros are intentional. Long-tail is a synthetic skew pattern, not a claimed
 power-law dataset. Dimensions, actual nnz, intermediate products, selected
-kernel and workspace accompany every sample. FLOPs use the exact convention
+kernel and workspace accompany every sample. A noncryptographic signature
+includes both input structures and value bits; analysis rejects comparisons
+with different signatures, even if their dimensions/nnz match. FLOPs use the exact convention
 2*intermediate_products. `retained_payload_bytes` counts logical plan arrays;
 it excludes allocator slack, descriptor metadata and temporary symbolic peaks.
 Workspace bytes are the actual required caller allocation, including threads.
