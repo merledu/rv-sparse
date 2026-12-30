@@ -16,6 +16,7 @@
 #include "../kernels/spgemm/rvsp_spgemm.h"
 #include "../kernels/spgemm/rvsp_common.h"
 #include "kernel_registry.h"
+#include "alloc.h"
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -394,7 +395,7 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
         return status;
     }
 
-    int32_t *c_col_idx = malloc((size_t)(total_nnz > 0 ? total_nnz : 1) * sizeof(int32_t));
+    int32_t *c_col_idx = rvsp_alloc_array((size_t)total_nnz, sizeof(int32_t));
     if (!c_col_idx) {
         free(count_ws); free(c_row_ptr); free(op_counts);
         return RVSP_ERROR_ALLOCATION_FAILED;

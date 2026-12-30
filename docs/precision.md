@@ -66,3 +66,8 @@ INT8/FP64 vector prototypes require a separately, explicitly vector-compiled
 study (the original raw benchmark supports this). Their sources and raw symbols
 are preserved. On a host without usable V, every public RVV request returns
 UNSUPPORTED_BACKEND, including those legacy precisions.
+
+The historical vector helpers use ei32 byte offsets: public legacy requests
+are bounded to B.cols <= 2^30 for INT8->INT32 and <= 2^29 for FP64. Their raw
+entry points retain caller-enforced bounds. New FP32 VLA and FP32/FP64 SpMV
+executors use ei64 when necessary; the FP64 hash has no dense byte-offset limit.

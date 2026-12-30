@@ -81,11 +81,11 @@ static rvsp_status_t spgemm_csr_v2_oneshot(const rvsp_csr_matrix_t *A,
     const size_t alloc_nnz = c_nnz > 0 ? (size_t)c_nnz : 1;
 
     int32_t *c_row_ptr =
-        (int32_t *)malloc(((size_t)A->rows + 1) * sizeof(int32_t));
+        rvsp_alloc_array((size_t)A->rows + 1, sizeof(int32_t));
     int32_t *c_col_idx =
-        (int32_t *)malloc(alloc_nnz * sizeof(int32_t));
+        rvsp_alloc_array(alloc_nnz, sizeof(int32_t));
     void *c_values = rvsp_alloc_array(alloc_nnz, rvsp_dtype_size(A->dtype));
-    void *workspace = malloc(workspace_bytes);
+    void *workspace = rvsp_alloc_array(workspace_bytes, 1);
 
     if (!c_row_ptr || !c_col_idx || !c_values || !workspace)
     {
@@ -232,6 +232,7 @@ rvsp_status_t rvsp_spgemm_csr(const rvsp_csr_matrix_t *A,
         A->dtype == RVSP_DTYPE_INT8 &&
         B->dtype == RVSP_DTYPE_INT8)
     {
+        if (B->cols > INT32_C(1073741824)) return RVSP_ERROR_UNSUPPORTED_BACKEND;
         /* Preserved legacy RVV INT8 has int32 accumulators. Only expose it
          * when a conservative per-column bound proves additions cannot wrap. */
         for (int32_t r = 0; r < A->rows; ++r)
@@ -244,6 +245,7 @@ rvsp_status_t rvsp_spgemm_csr(const rvsp_csr_matrix_t *A,
         A->dtype == RVSP_DTYPE_FP64 &&
         B->dtype == RVSP_DTYPE_FP64)
     {
+        if (B->cols > INT32_C(536870912)) return RVSP_ERROR_UNSUPPORTED_BACKEND;
         return rvsp_spgemm_csr_rvv_f64_indexed_marked(A, B, C);
     }
 
