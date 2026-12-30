@@ -50,6 +50,20 @@ int main(void)
     OK(rvsp_spgemm_csr(&A, &B, &C, NULL));
     CHECK(C.rows == 0 && C.nnz == 0 && C.row_ptr[0] == 0);
     rvsp_csr_destroy(&C);
+
+    /* Empty structural work with enormous column extent needs no dense scratch. */
+    A = (rvsp_csr_matrix_t){1, 2, 2, rp, ci, av, RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 0};
+    B.cols = INT32_MAX;
+    OK(rvsp_spgemm_descr_create(&d));
+    OK(rvsp_spgemm_set_workspace_limit(d, sizeof(float)));
+    OK(rvsp_spgemm_work_estimation(d, &A, &B, &bytes, &nnz));
+    CHECK(bytes == sizeof(float) && nnz == 0);
+    ws = malloc(bytes); CHECK(ws);
+    C = (rvsp_csr_matrix_t){1, INT32_MAX, 0, crp, NULL, NULL,
+                            RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 0};
+    OK(rvsp_spgemm_compute_checked(d, &A, &B, &C, ws, bytes));
+    CHECK(crp[0] == 0 && crp[1] == 0);
+    free(ws); rvsp_spgemm_descr_destroy(d);
     puts("CSR contracts: PASS");
     return 0;
 }

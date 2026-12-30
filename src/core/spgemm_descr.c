@@ -305,6 +305,21 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->c_nnz = 0;
     free(descr->partitions); descr->partitions = NULL;
 
+    /* No structural products means C is empty, regardless of column extent.
+     * Do not allocate or initialize a dense marker/accumulator for this case. */
+    if (descr->stats.intermediate_products == 0) {
+        if ((size_t)A->rows + 1 > SIZE_MAX / sizeof(int64_t))
+            return RVSP_ERROR_INDEX_OVERFLOW;
+        descr->c_row_ptr = calloc((size_t)A->rows + 1, sizeof(int32_t));
+        descr->c_col_idx = malloc(sizeof(int32_t));
+        descr->op_counts = calloc((size_t)A->rows + 1, sizeof(int64_t));
+        if (!descr->c_row_ptr || !descr->c_col_idx || !descr->op_counts)
+            return RVSP_ERROR_ALLOCATION_FAILED;
+        descr->sparse_capacity = 0;
+        descr->workspace_bytes = A->dtype == RVSP_DTYPE_FP64 ? sizeof(double) : sizeof(float);
+        goto capture_dimensions;
+    }
+
     if (rvsp_kernel_find(descr->selected_algo)->sparse_numeric) {
         int32_t max_row = 0;
         status = rvsp_merge_symbolic(A, B, &descr->c_row_ptr,
@@ -456,7 +471,7 @@ static void execute_rows(rvsp_spgemm_descr_t d, const rvsp_kernel_entry_t *entry
     const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b, rvsp_csr_matrix_t *c,
     void *workspace, int32_t begin, int32_t end)
 {
-    if (begin == end) return;
+    if (begin == end || c->row_ptr[begin] == c->row_ptr[end]) return;
     if (entry->sparse_numeric) {
         rvsp_csr_matrix_t ar = *a, cr = *c;
         ar.rows = cr.rows = end - begin; ar.row_ptr += begin; cr.row_ptr += begin;

@@ -39,6 +39,10 @@ int main(void)
     int32_t rp[] = {0, 2, 3, 5}, ci[] = {0, 2, 1, 0, 2}; float v[] = {1, 2, 3, 4, 5};
     rvsp_csr_matrix_t a = {3, 3, 5, rp, ci, v, RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 0};
     plans(&a);
+    int32_t empty_rp[] = {0, 0, 0, 0};
+    rvsp_csr_matrix_t empty = {3, 3, 0, empty_rp, NULL, NULL,
+                               RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 0};
+    plans(&empty);
     for (int kind = 0; kind < 5; ++kind) {
         int finished = 0;
         for (size_t failure = 0; failure < 64 && !finished; ++failure) {

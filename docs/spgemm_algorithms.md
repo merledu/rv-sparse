@@ -5,6 +5,10 @@ N the number of B columns, F the maximum A row length, and U the maximum output
 row length. Explicit input zeros contribute to the structure; exact numerical
 cancellation retains an output entry. All inputs are canonical CSR.
 
+When P=0, analysis builds an empty output directly with O(rows) retained memory
+and one scalar element of numeric scratch, even when B has INT32_MAX columns.
+No dense column marker or accumulator sweep is allocated for an empty product.
+
 ## Preserved dense SPA family (IDs 0–6)
 
 Gustavson accumulation performs O(P + Z) numeric work using O(N) scratch.
