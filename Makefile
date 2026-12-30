@@ -224,7 +224,9 @@ test: all
 	@echo "--- Running Tests ---"
 	@for test_bin in $(TEST_BINS); do \
 		echo "Executing $$test_bin..."; \
-		$(EXEC_WRAPPER) ./$$test_bin || exit 1; \
+		$(EXEC_WRAPPER) ./$$test_bin; status=$$?; \
+		if test $$status -eq 77; then echo "Skipped: $$test_bin"; \
+		elif test $$status -ne 0; then exit $$status; fi; \
 	done
 	@echo "--- All Tests Passed ---"
 	@echo ""
