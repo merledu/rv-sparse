@@ -15,13 +15,32 @@ import random
 import subprocess
 import sys
 
-CASES = ["tiny", "uniform", "banded", "blocks", "longtail", "hypersparse", "collision"]
+CASES = ["tiny", "uniform", "banded", "blocks", "longtail", "hypersparse", "collision", "wide", "overlap"]
 ALGORITHMS = ["scalar", "hash", "heap", "row-auto", "auto"]
 
 
 def command_output(argv):
     result = subprocess.run(argv, text=True, capture_output=True, check=False)
-    return result.stdout.strip() if result.returncode == 0 else None
+    # Leading spaces are meaningful in porcelain status (index/worktree XY).
+    return result.stdout.rstrip("\r\n") if result.returncode == 0 else None
+
+
+def git_metadata():
+    # Preserve ordinary Git's view. The separate normalized view is useful for
+    # Windows CRLF worktrees inspected by WSL Git, and never changes git config.
+    normalized_command = ["git", "-c", "core.autocrlf=true", "-c", "core.filemode=false",
+                          "status", "--porcelain"]
+    return {
+        "git_revision": command_output(["git", "rev-parse", "HEAD"]),
+        "git_status": command_output(["git", "status", "--porcelain"]),
+        "git_status_line_endings_normalized": command_output(normalized_command),
+        "git_checkout_policy": {
+            "core.autocrlf": command_output(["git", "config", "--get", "core.autocrlf"]),
+            "core.filemode": command_output(["git", "config", "--get", "core.filemode"]),
+            "normalized_status_command": normalized_command,
+            "note": "Normalized status ignores line-ending/file-mode differences only; ordinary status is retained.",
+        },
+    }
 
 
 def run_suite(args):
@@ -44,8 +63,7 @@ def run_suite(args):
     metadata = {
         "schema": 1, "utc": datetime.now(timezone.utc).isoformat(),
         "platform": platform.platform(), "machine": platform.machine(), "cpu": cpu,
-        "python": sys.version, "git_revision": command_output(["git", "rev-parse", "HEAD"]),
-        "git_status": command_output(["git", "status", "--porcelain"]),
+        "python": sys.version, **git_metadata(),
         "compiler": command_output([args.compiler, "--version"]), "flags": args.flags,
         "affinity": sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
         "omp_environment": {k: os.environ.get(k) for k in

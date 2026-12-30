@@ -17,7 +17,8 @@ typedef struct { const char *name; int id; } algorithm;
 static const algorithm algorithms[] = {
     {"scalar", 0}, {"rvv", 1}, {"contig", 2}, {"adaptive", 3},
     {"vla-m1", 4}, {"vla-m2", 5}, {"vla-m4", 6}, {"hash", 7},
-    {"heap", 8}, {"auto", 9}, {"row-auto", 11}, {"hash-mix", 12}
+    {"heap", 8}, {"auto", 9}, {"row-auto", 11}, {"hash-mix", 12},
+    {"window", 13}, {"window-rvv", 14}
 };
 typedef struct { rvsp_spgemm_descr_t descr; rvsp_csr_matrix_t c;
     void *workspace; size_t bytes; double analysis_s; int values_only; } plan;
@@ -93,6 +94,9 @@ static rvsp_csr_matrix_t generate(int32_t rows, int32_t cols, int degree,
             if (!strcmp(family, "banded")) col = (r + j - n / 2 + cols) % cols;
             else if (!strcmp(family, "blocks")) col = ((r / 8) * (is_b ? 16 : 8) + j) % cols;
             else if (is_b && !strcmp(family, "collision")) col = j * 1024;
+            /* Repeated products collapse to a compact shared support crossing
+             * the 4096-column boundary, unlike the fragmented wide case. */
+            else if (is_b && !strcmp(family, "overlap")) col = 4093 + j;
             else {
                 int duplicate;
                 do {
@@ -145,6 +149,18 @@ static void compute(plan *p, const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t
 static void release(plan *p)
 {
     rvsp_spgemm_descr_destroy(p->descr); rvsp_csr_destroy(&p->c); free(p->workspace);
+}
+/* Query only outside timed segments. Numeric batches observe their final
+ * compute; end-to-end queries refer to each freshly computed timed plan. */
+static void observed_team(const plan *p, int *planned, int *actual)
+{
+#ifndef RVSP_BENCH_BASELINE
+    rvsp_spgemm_stats_t stats;
+    require(rvsp_spgemm_get_stats(p->descr, &stats));
+    *planned = stats.planned_threads; *actual = stats.last_threads_used;
+#else
+    (void)p; *planned = *actual = 1;
+#endif
 }
 static void validate(const rvsp_csr_matrix_t *c, const rvsp_csr_matrix_t *reference)
 {
@@ -213,6 +229,9 @@ int main(int argc, char **argv)
     else if (!strcmp(family, "longtail")) { m = 192; n = 2048; }
     else if (!strcmp(family, "hypersparse")) { m = k = 128; n = 1048576; da = 2; db = 4; }
     else if (!strcmp(family, "collision")) { m = k = 128; n = 65536; da = db = 16; }
+    else if (!strcmp(family, "wide") || !strcmp(family, "overlap")) {
+        m = 256; k = 512; n = 262144; da = 32; db = 64;
+    }
     else if (strcmp(family, "uniform")) return 2;
     rng = seed;
     rvsp_csr_matrix_t a = generate(m, k, da, family, 0), b = generate(k, n, db, family, 1), reference;
@@ -228,28 +247,36 @@ int main(int argc, char **argv)
     require(rvsp_spgemm_get_selected_kernel(p.descr, &info, &reason)); selected = info->name;
     rvsp_spgemm_stats_t stats; require(rvsp_spgemm_get_stats(p.descr, &stats)); retained = stats.retained_structure_bytes;
 #endif
-    if (header) puts("case,algorithm,selected,dtype,threads,rows,k,cols,nnz_a,nnz_b,nnz_c,products,input_signature,analysis_s,workspace_bytes,retained_payload_bytes,mode,batch,run,time_s,correct");
+    if (header) puts("case,algorithm,selected,dtype,threads,planned_threads,actual_threads_last,actual_threads_min,actual_threads_max,rows,k,cols,nnz_a,nnz_b,nnz_c,products,input_signature,analysis_s,workspace_bytes,retained_payload_bytes,mode,batch,run,time_s,correct");
     for (int run = -warmup; run < runs; ++run) {
         double elapsed = 0;
+        int planned = 0, actual = 0, actual_min = INT32_MAX, actual_max = 0;
+        char min_field[24] = "", max_field[24] = "";
         if (strcmp(mode, "end-to-end")) {
             double start = now();
             for (int repeat = 0; repeat < batch; ++repeat) compute(&p, &a, &b);
             elapsed = now() - start;
+            observed_team(&p, &planned, &actual);
         } else {
             for (int repeat = 0; repeat < batch; ++repeat) {
                 double start = now();
                 plan single = prepare(&a, &b, id, threads, 0); compute(&single, &a, &b);
                 double computed = now();
+                observed_team(&single, &planned, &actual);
+                if (actual < actual_min) actual_min = actual;
+                if (actual > actual_max) actual_max = actual;
                 validate(&single.c, &reference); /* Every new allocation checked, untimed. */
                 double validated = now();
                 release(&single);
                 elapsed += (computed - start) + (now() - validated);
             }
+            snprintf(min_field, sizeof(min_field), "%d", actual_min);
+            snprintf(max_field, sizeof(max_field), "%d", actual_max);
         }
         elapsed /= batch;
         validate(&p.c, &reference); /* Untimed, after every sample. */
-        if (run >= 0) printf("%s,%s,%s,f32,%d,%d,%d,%d,%d,%d,%d,%lld,%016llx,%.12g,%zu,%zu,%s,%d,%d,%.12g,1\n",
-            family, name, selected, threads, m, k, n, a.nnz, b.nnz, p.c.nnz,
+        if (run >= 0) printf("%s,%s,%s,f32,%d,%d,%d,%s,%s,%d,%d,%d,%d,%d,%d,%lld,%016llx,%.12g,%zu,%zu,%s,%d,%d,%.12g,1\n",
+            family, name, selected, threads, planned, actual, min_field, max_field, m, k, n, a.nnz, b.nnz, p.c.nnz,
             (long long)products, (unsigned long long)signature, p.analysis_s, p.bytes, retained, mode, batch, run, elapsed);
     }
     release(&p); rvsp_csr_destroy(&a); rvsp_csr_destroy(&b); rvsp_csr_destroy(&reference);

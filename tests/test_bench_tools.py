@@ -2,11 +2,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
 from summarize_suite import summarize
 from tune import recommendations
 from run_formats import summarize_formats
+from run_suite import command_output, git_metadata
 
 
 def sample(algorithm, time, block=0, **updates):
@@ -19,6 +22,31 @@ def sample(algorithm, time, block=0, **updates):
 
 
 class BenchmarkAnalysis(unittest.TestCase):
+    def test_git_status_leading_state_space_is_preserved(self):
+        result = SimpleNamespace(returncode=0, stdout=" M source.c\n")
+        with patch("run_suite.subprocess.run", return_value=result):
+            self.assertEqual(command_output(["git", "status", "--porcelain"]), " M source.c")
+
+    def test_git_provenance_retains_both_checkout_views(self):
+        # A normalized checkout must not erase the original dirty report or
+        # silently alter repository/user configuration to manufacture a clean tree.
+        outputs = ["revision", " M README.md", "", "false", "true"]
+        with patch("run_suite.command_output", side_effect=outputs) as command:
+            result = git_metadata()
+        self.assertEqual(result["git_status"], " M README.md")
+        self.assertEqual(result["git_status_line_endings_normalized"], "")
+        self.assertEqual(result["git_checkout_policy"]["core.autocrlf"], "false")
+        self.assertTrue(all("--global" not in call.args[0] and "--local" not in call.args[0]
+                            for call in command.call_args_list))
+        self.assertTrue(all(call.args[0][1] != "config" or "--get" in call.args[0]
+                            for call in command.call_args_list))
+
+    def test_normalized_provenance_still_records_source_edits(self):
+        with patch("run_suite.command_output", side_effect=["revision", " M source.c", " M source.c", None, None]):
+            result = git_metadata()
+        self.assertEqual(result["git_status_line_endings_normalized"], " M source.c")
+        self.assertIsNone(result["git_checkout_policy"]["core.filemode"])
+
     def test_known_speedup(self):
         rows = [sample(a, t, b) for b in range(3) for a, t in [("scalar", 2), ("hash", 1)]]
         result = {r["algorithm"]: r for r in summarize(rows, replicates=100)}
