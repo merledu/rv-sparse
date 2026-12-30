@@ -80,6 +80,7 @@ and changes A's values without repeating analysis or index copies.
 * [Registry and performance model](docs/dispatch.md), [OpenMP execution](docs/parallel_execution.md)
 * [Formats/conversion](docs/formats.md), [precision](docs/precision.md), [SpMV/SpMM](docs/sparse_operations.md)
 * [Portable benchmark, confidence intervals, tuning and conversion costs](bench/PERFORMANCE.md)
+* [Review workflow and native RVV validation handoff](docs/native_rvv_validation.md)
 * [Original raw-kernel/Matrix Market benchmark](bench/README.md)
 * [Audit](docs/engineering_audit.md), [commit history](docs/commit_history.md)
 
