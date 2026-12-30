@@ -103,3 +103,24 @@ comparisons require installed adapters, identical arithmetic/zero semantics,
 timing boundaries, precision and hardware. No unavailable competitor results
 are invented. Matrix Market and large real-world suites remain necessary
 before changing performance defaults.
+
+## Controlled tuning search
+
+```sh
+python3 bench/tune.py --binary bin/bench/spgemm_bench \
+  --output bench/results/tuning-01 --candidate-threads 1 2 4 \
+  --flags='-O3 -flto -march=native -fopenmp'
+```
+
+The default bounded search covers 8 algorithms (including 3 distinct LMUL
+variants) and 3 team sizes, at most 24 configurations per matrix. It records
+unsupported ISA/team configurations, writes all raw samples/metadata, summaries,
+median scaling efficiency and a per-case candidate profile. It never applies a
+profile to AUTO or replaces a kernel. Smallest observed median is not proof of
+general superiority; validate on held-out matrices and native target hardware.
+
+A separate nine-build threshold/unroll grid is emitted as proposed compiler
+flags. Compile each configuration in its own output directory and benchmark it
+with the same protocol before accepting it. These compile-time proposals are
+not reported as measured experiments. Cache tiling, prefetch and more complex
+cost-model training remain future work.

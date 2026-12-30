@@ -142,6 +142,16 @@ static int positive(const char *s)
 }
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--capabilities")) {
+#ifndef RVSP_BENCH_BASELINE
+        rvsp_hardware_info_t hw; require(rvsp_get_hardware_info(&hw));
+        printf("{\"rvv_compiled\":%d,\"rvv_usable\":%d,\"openmp\":%d,\"max_threads\":%d}\n",
+            hw.rvv_compiled, hw.rvv_usable, hw.openmp, hw.max_threads);
+#else
+        puts("{\"baseline\":true,\"openmp\":false,\"max_threads\":1}");
+#endif
+        return 0;
+    }
     const char *family = "uniform", *name = "scalar", *mode = "numeric";
     int runs = 15, warmup = 3, batch = 20, threads = 1, header = 0;
     uint32_t seed = 42;

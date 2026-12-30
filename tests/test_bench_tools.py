@@ -5,6 +5,7 @@ from pathlib import Path
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
 from summarize_suite import summarize
+from tune import recommendations
 
 
 def sample(algorithm, time, block=0, **updates):
@@ -34,6 +35,12 @@ class BenchmarkAnalysis(unittest.TestCase):
         rows = [sample("scalar", 2), sample("hash", 1, threads="4")]
         result = {r["algorithm"]: r for r in summarize(rows, replicates=100)}
         self.assertEqual(result["hash"]["speedup"], "")
+
+    def test_tuning_is_a_candidate_profile(self):
+        rows = summarize([sample("scalar", 2), sample("hash", 1)], replicates=100)
+        profile = recommendations(rows)
+        self.assertEqual(profile[0]["algorithm"], "hash")
+        self.assertIn("held-out", profile[0]["status"])
 
 
 if __name__ == "__main__": unittest.main()
