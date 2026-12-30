@@ -19,6 +19,14 @@ compiler version, host/CPU, affinity, relevant OpenMP settings, Git revision and
 dirty state, binary SHA256, commands, seed and unavailable configurations.
 Output directories must be new; raw evidence is never silently overwritten.
 
+Source archives retain `SOURCE_REVISION` through Git export substitution.
+Metadata prefers a valid exported source revision over an unrelated parent Git
+checkout and records `source_revision_origin` and `git_context_revision`
+separately. Git status can describe that parent, not the extracted archive;
+the platform inventory also records a normalized source-tree fingerprint.
+Missing Git/version metadata commands are recorded as unavailable rather than
+preventing an already-built binary from running.
+
 ## Timing boundaries
 
 * `numeric`: reusable descriptor, caller-owned output/scratch, structure copy,

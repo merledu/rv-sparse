@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import platform
 import random
+import re
 import subprocess
 import sys
 
@@ -20,7 +21,10 @@ ALGORITHMS = ["scalar", "hash", "heap", "row-auto", "auto"]
 
 
 def command_output(argv):
-    result = subprocess.run(argv, text=True, capture_output=True, check=False)
+    try:
+        result = subprocess.run(argv, text=True, errors="replace", capture_output=True, check=False, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
     # Leading spaces are meaningful in porcelain status (index/worktree XY).
     return result.stdout.rstrip("\r\n") if result.returncode == 0 else None
 
@@ -30,8 +34,15 @@ def git_metadata():
     # Windows CRLF worktrees inspected by WSL Git, and never changes git config.
     normalized_command = ["git", "-c", "core.autocrlf=true", "-c", "core.filemode=false",
                           "status", "--porcelain"]
+    revision = command_output(["git", "rev-parse", "HEAD"])
+    context_revision = revision
+    origin = "git" if revision else "unknown"
+    exported = Path(__file__).resolve().parents[1] / "SOURCE_REVISION"
+    if exported.exists():
+        value = exported.read_text(encoding="utf-8").strip()
+        if re.fullmatch(r"[0-9a-f]{40}", value): revision, origin = value, "archive_export"
     return {
-        "git_revision": command_output(["git", "rev-parse", "HEAD"]),
+        "git_revision": revision, "source_revision_origin": origin, "git_context_revision": context_revision,
         "git_status": command_output(["git", "status", "--porcelain"]),
         "git_status_line_endings_normalized": command_output(normalized_command),
         "git_checkout_policy": {

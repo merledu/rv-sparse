@@ -22,6 +22,18 @@ def sample(algorithm, time, block=0, **updates):
 
 
 class BenchmarkAnalysis(unittest.TestCase):
+    def test_exported_revision_wins_over_an_unrelated_parent_checkout(self):
+        with patch("run_suite.command_output", side_effect=["parent-revision", "", "", None, None]), \
+                patch("run_suite.Path.read_text", return_value="a" * 40):
+            result = git_metadata()
+        self.assertEqual(result["git_revision"], "a" * 40)
+        self.assertEqual(result["source_revision_origin"], "archive_export")
+        self.assertEqual(result["git_context_revision"], "parent-revision")
+
+    def test_missing_optional_metadata_command(self):
+        with patch("run_suite.subprocess.run", side_effect=FileNotFoundError()):
+            self.assertIsNone(command_output(["git", "--version"]))
+
     def test_git_status_leading_state_space_is_preserved(self):
         result = SimpleNamespace(returncode=0, stdout=" M source.c\n")
         with patch("run_suite.subprocess.run", return_value=result):
