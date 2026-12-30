@@ -13,10 +13,12 @@
  */
 
 #include "rv_sparse.h"
+#define RVSP_STRING_(value) #value
+#define RVSP_STRING(value) RVSP_STRING_(value)
 
 const char *rvsp_get_version(void)
 {
-    return "0.1.0";
+    return RVSP_STRING(RVSP_VERSION_MAJOR) "." RVSP_STRING(RVSP_VERSION_MINOR) "." RVSP_STRING(RVSP_VERSION_PATCH);
 }
 
 const char *rvsp_status_to_string(rvsp_status_t status)

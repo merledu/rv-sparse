@@ -21,7 +21,7 @@ extern "C"
 #endif
 
 #define RVSP_VERSION_MAJOR 0
-#define RVSP_VERSION_MINOR 1
+#define RVSP_VERSION_MINOR 2
 #define RVSP_VERSION_PATCH 0
 
     const char *rvsp_get_version(void);
@@ -69,11 +69,9 @@ extern "C"
      *
      *     C = A * B
      *
-     * Current implementation:
-     *     FP32 x FP32 -> FP32 scalar backend.
-     *
-     * Planned next target:
-     *     INT8 x INT8 -> INT32
+     * Modern FP32/FP64 CSR executors; scalar and RVV availability depends on
+     * precision and build. Legacy scalar INT8 -> INT32 is range checked.
+     * Inputs must be canonical; C must be vacant and disjoint from operands.
      */
     rvsp_status_t rvsp_spgemm_csr(
         const rvsp_csr_matrix_t *A,
@@ -173,8 +171,8 @@ extern "C"
                                             int32_t n);
 
     /*
-    * Compatibility hook. The plan retains the canonical structure and every
-    * compute() repopulates C's indices, including recycled output buffers.
+    * Clears an optional output binding. Ordinary compute() always repopulates
+    * indices; compute_values_checked() requires a new bind afterward.
     */
     void rvsp_spgemm_invalidate_structure(rvsp_spgemm_descr_t descr);
 

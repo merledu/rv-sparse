@@ -1,72 +1,44 @@
-# rv-sparse Directory Structure
+# Repository layout
 
-## Orientation
-
-`include/` is the public surface, and everything under `src/` is private. The
-private code splits in two. `src/core/` is the plumbing around a multiply, and
-`src/kernels/spgemm/` is the multiply itself. Everything outside `src/` serves
-those kernels. `bench/` measures them, `tools/` generates and loads matrices
-while `matrices/` fetches the real ones, and `tests/` and `examples/` exercise
-the public API.
-
-## Layout
+`include/` is the public C surface; `src/` is private implementation.
 
 ```text
-rv-sparse/
-├── include/                      public API
-│   ├── rv_sparse.h
-│   └── rv_sparse_types.h
-│
-├── src/
-│   ├── core/                     dispatch, matrix lifecycle, error strings
-│   │   ├── error.c
-│   │   ├── matrix.c
-│   │   ├── spgemm.c              one-shot entry point
-│   │   └── spgemm_descr.c        two phase descriptor API
-│   │
-│   └── kernels/spgemm/           current SpGEMM kernels, fp32
-│       ├── rvsp_spgemm.h         kernel and phase declarations
-│       ├── rvsp_common.h         workspace layout, compiler shims
-│       ├── rvsp_sort.h           comparator free column sort
-│       ├── rvsp_symbolic.c       symbolic phases, shared
-│       ├── rvsp_support.c        buffer size query, canonical CSR check
-│       ├── gustavson_core_f32.inc   shared driver, not compiled alone
-│       ├── accum_scalar_f32.c    accumulate strategies, one per file
-│       ├── accum_rvv_f32.c
-│       ├── accum_contig_f32.c
-│       ├── accum_adaptive_f32.c
-│       └── legacy/               pre-rework kernels, fp64 and int8
-│
-├── bench/                        benchmark harness
-│   ├── experiments.tsv           the experiment table
-│   ├── run_bench.sh              driver
-│   ├── bench.c                   timing harness
-│   ├── csr_check.c               input validator
-│   ├── analyze.py                statistics
-│   ├── env.sh.example            per machine config template
-│   └── results/                  raw and summary CSVs, created on first run
-│
-├── tools/                        matrix generation and loading
-│   ├── include/
-│   └── src/                      genmat, mtx_to_csr_formatter, vec
-│
-├── tests/                        correctness tests
-├── examples/                     API usage programs
-├── matrices/                     matrix download list and fetch script
-└── docs/                         design notes and figures
+include/
+  rv_sparse.h                 CSR, SpGEMM plans, registry queries
+  rv_sparse_types.h           stable types and explicit algorithm IDs
+  rv_sparse_formats.h         COO/CSC/BSR/SELL/ELL conversion
+  rv_sparse_ops.h             SpMV/SpMM
+src/
+  core/                       lifecycle, validation, registry, workspace,
+                              hardware policy, inspector/executor, dispatch
+  formats/                    canonicalization and format conversion
+  kernels/
+    spgemm/                   independent accumulation kernels, symbolic union
+      legacy/                 preserved historical research prototypes
+    level2/                   scalar and isolated RVV SpMV/SpMM templates
+kernels/catalog.json          immutable identities and protected source hashes
+bench/
+  spgemm_bench.c              portable numeric/values/end-to-end harness
+  formats_bench.c             conversion, payload, padding and checked SpMV
+  run_suite.py                randomized blocks and metadata
+  summarize_suite.py          work-checked bootstrap summaries
+  tune.py                     bounded algorithm/LMUL/thread candidate search
+  run_formats.py              conversion amortization summaries
+  bench.c, run_bench.sh       preserved raw-kernel/Matrix Market framework
+  results/                    ignored local experimental output
+cmake/riscv64-linux.cmake      cross toolchain and configurable QEMU wrapper
+tools/
+  check_kernels.py            enforce additive kernel contributions
+  check_rvv_assembly.py       inspect scalar/vector ISA isolation
+  qemu_rvv.sh                 VLEN and vector-availability test adapter
+  include/, src/              existing matrix generation/loading tools
+tests/                        C correctness/resource/precision suites and Python checks
+examples/                     one-shot, descriptor and bound values-only usage
+docs/                         architecture, contracts, audit, evidence and roadmap
+.github/workflows/ci.yml       native, sanitizer, OpenMP and functional RVV jobs
 ```
 
-Build output goes to `obj/`, `lib/` and `bin/`. All three are gitignored and safe to delete.
-
-## Notes
-
-All four SpGEMM strategies share the Gustavson driver in
-`gustavson_core_f32.inc` and differ only in the accumulate loop, each inlining
-it after defining `RVSP_KERNEL_NAME`. The symbolic phases live in
-`rvsp_symbolic.c` and are compiled once rather than per strategy.
-
-A scalar build contains no vector kernel. The vector sources require the V
-extension, and the Makefile excludes them when `-march` does not enable it.
-
-The Matrix Market loader in `tools/` canonicalizes on load, sorting columns and
-summing duplicate entries.
+Make outputs go to `obj/`, `lib/`, `bin/`; isolated CMake trees use `build/`.
+These are ignored. Published evidence belongs under `docs/performance/` with
+raw data, metadata and a report. Kernel additions must append to the catalog;
+see `AGENTS.md` and `docs/kernel_extension_policy.md`.
