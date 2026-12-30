@@ -118,6 +118,21 @@ directories/archives are never replaced. No automatic upload or publication
 occurs. Source-input and binary hashes are checked again at the end; changes
 during a run fail it rather than certifying mixed evidence.
 
+Verify a received result archive on Windows or Linux without extraction:
+
+```sh
+python3 tools/verify_platform_bundle.py build/x60-full-01.tar.gz
+```
+
+This checks every file checksum, exact manifest membership, completed status,
+matching before/after source provenance and profile, required evidence and
+successful build/correctness command records. It rejects duplicate/unsafe paths,
+links, unexpected build products, truncated gzip trailers and oversized inputs.
+Use `--allow-failed` to inspect an intact diagnostic failure bundle; its recorded
+status remains `failed`. It reports the archive SHA256 for the handoff. Checksums
+establish consistency of the package, not independent proof of the measurements
+or who produced them. A quick run remains a smoke check after verification.
+
 ## Add another platform
 
 Copy `platforms/generic-linux-scalar.json` to a new file, change `id`, description,
