@@ -5,9 +5,10 @@
  *
  * SpGEMM kernels, fp32 CSR.
  *
- * Every kernel shares one Gustavson driver and differs only in the accumulate
- * loop, which each strategy inlines from gustavson_core_f32.inc. Keep it that
- * way or a timing difference between two kernels stops meaning anything.
+ * The preserved dense SPA family shares one Gustavson driver and differs in
+ * its inlined accumulation loop. Hash/heap/row-local executors use independent
+ * registry entries and explicit workspace contracts in src/core. Compare like
+ * timing boundaries; never replace a baseline to introduce another dataflow.
  *
  * Inputs must be canonical CSR. Nothing here checks that and the hot loops
  * carry no bounds checks, so call rvsp_csr_check() once after loading.

@@ -1,0 +1,125 @@
+{
+  "correctness_fixes": [],
+  "kernels": {
+    "0": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_DEFAULT",
+      "executor": "rvsp_spgemm_scalar_f32_numeric,NULL",
+      "isa": "scalar",
+      "name": "scalar_spa_f32"
+    },
+    "1": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_RVV",
+      "executor": "RVV_FN(rvsp_spgemm_rvv_f32_numeric),NULL",
+      "isa": "rv64gcv",
+      "name": "rvv_indexed_f32"
+    },
+    "10": {
+      "dtype": "RVSP_DTYPE_FP64",
+      "enum": "RVSP_SPGEMM_ALGO_HASH_F64",
+      "executor": "NULL,rvsp_hash_numeric_f64",
+      "isa": "scalar",
+      "name": "scalar_hash_f64"
+    },
+    "11": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_ROW_AUTO",
+      "executor": "NULL,rvsp_row_auto_numeric_f32",
+      "isa": "scalar",
+      "name": "scalar_row_auto_f32"
+    },
+    "2": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_CONTIG",
+      "executor": "RVV_FN(rvsp_spgemm_contig_f32_numeric),NULL",
+      "isa": "rv64gcv",
+      "name": "rvv_contig_f32"
+    },
+    "3": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_ADAPTIVE",
+      "executor": "RVV_FN(rvsp_spgemm_adaptive_f32_numeric),NULL",
+      "isa": "rv64gcv",
+      "name": "rvv_adaptive_f32"
+    },
+    "4": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_VLA_M1",
+      "executor": "RVV_FN(rvsp_spgemm_vla_m1_f32_numeric),NULL",
+      "isa": "rv64gcv",
+      "name": "rvv_vla_m1_f32"
+    },
+    "5": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_VLA_M2",
+      "executor": "RVV_FN(rvsp_spgemm_vla_m2_f32_numeric),NULL",
+      "isa": "rv64gcv",
+      "name": "rvv_vla_m2_f32"
+    },
+    "6": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_VLA_M4",
+      "executor": "RVV_FN(rvsp_spgemm_vla_m4_f32_numeric),NULL",
+      "isa": "rv64gcv",
+      "name": "rvv_vla_m4_f32"
+    },
+    "7": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_HASH",
+      "executor": "NULL,rvsp_hash_numeric_f32",
+      "isa": "scalar",
+      "name": "scalar_hash_f32"
+    },
+    "8": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_HEAP",
+      "executor": "NULL,rvsp_heap_numeric_f32",
+      "isa": "scalar",
+      "name": "scalar_heap_f32"
+    },
+    "9": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_AUTO",
+      "executor": "rvsp_spgemm_scalar_f32_numeric,NULL",
+      "isa": "runtime",
+      "name": "auto_f32"
+    }
+  },
+  "schema": 1,
+  "sources": {
+    "src/kernels/level2/csr_rvv.inc": "7bde06d97144fa71f55b1ca77ab030d268215948e9b6a647e4b6f35a59d2f653",
+    "src/kernels/level2/csr_rvv_f32.c": "42dcf5e9a5469ca2811252cbbbb3bf380c9483a1e102639e2994a4d7c98bfac5",
+    "src/kernels/level2/csr_rvv_f64.c": "3ac4f5cc28836538977000250a76c02404dd12b8f1215ce2e610e192a43bc824",
+    "src/kernels/level2/csr_scalar.inc": "e74b5d74ad3ad89adb13be8c0f0489aa756c2bd0452a196446fcc00226f2a08d",
+    "src/kernels/level2/csr_scalar_f32.c": "ae9c939d8ca82b9ddc6adc4888fbc9c7c2e22980bcfc2aab5028d7fbf3070a91",
+    "src/kernels/level2/csr_scalar_f64.c": "52d46f35371ec3c14177fec768ba9a68a73ec5ea8e94e33d2d06977cc61e7901",
+    "src/kernels/spgemm/accum_adaptive_f32.c": "edf9230feac3077683b6315cf334d635d579a02a47fd3bc5ed91e9fe43023c31",
+    "src/kernels/spgemm/accum_contig_f32.c": "4ecf06403e6ff39d969bac5efe2b4586e205f34ce99e86017f8c67b17a0eb5f3",
+    "src/kernels/spgemm/accum_hash_f32.c": "95ee0552ddac3c233c7e2449bd103e4801a8a7588996c8e86eb5a0d86bec4759",
+    "src/kernels/spgemm/accum_hash_f64.c": "c82e894fc168d8aa08c26887ea6b56ed7dded2bf9b0b243bba1138686ee1325b",
+    "src/kernels/spgemm/accum_heap_f32.c": "b1476efa7de25733853ac570d068533c228a87da1b85bdb1ed611d0214b40c49",
+    "src/kernels/spgemm/accum_row_auto_f32.c": "279cedfbd414a124cacecec9142e47c764e3a11f1fa85c3384eda91b54f1547b",
+    "src/kernels/spgemm/accum_rvv_f32.c": "8cd8257fa1747e038af4bb99e317fab1f6707a4ee7f0608661ab9b5f39e70b18",
+    "src/kernels/spgemm/accum_scalar_f32.c": "d11f91a3d5a15584dd26222e273a7ce07a517a02afac8bc38b912fb84cd8f79e",
+    "src/kernels/spgemm/accum_vla_m1_f32.c": "61402766fe05b3a0ba34753d62243aaba242df064a44b4dd48bb6fb8591bf888",
+    "src/kernels/spgemm/accum_vla_m2_f32.c": "f2a03995e3114c69cd9995739a64868d4b401ae9c0aaf2fe4916d55145016145",
+    "src/kernels/spgemm/accum_vla_m4_f32.c": "272eb48f03cf6145089790231d77227724d5346f5de1b5691a4725f21d571d11",
+    "src/kernels/spgemm/gustavson_core_f32.inc": "d031e6b4665a61551d8d508620eb15cd3b2d7c41be5b3a4f258c25df3ad20e11",
+    "src/kernels/spgemm/legacy/accumulate_row_f32_rvv_indexed_fast.c": "0e1791efae98860fc70a2ccdeb362e2bbfd9e6876a95207cb722f48db733c60d",
+    "src/kernels/spgemm/legacy/accumulate_row_f64_rvv_indexed_fast.c": "f74da771dd0ea2da4cbc42d2b2bb179071a1017f40992be14ea51a1e6c052f10",
+    "src/kernels/spgemm/legacy/accumulate_row_i8_rvv_indexed_fast.c": "4354a177f88b0ea850b9f9056677ff34b49f9fccb2bdf19d0008375b9d937d5a",
+    "src/kernels/spgemm/legacy/csr_rvv_f32_indexed_marked.c": "a1f0be5dce00c390647340bc5e9955a8cbeadc590c3791ab04c0b9d7a81750fb",
+    "src/kernels/spgemm/legacy/csr_rvv_f64_indexed_marked.c": "6c78a9a7bde38ac274b5b48e784480e6aec07d7a1c6c6df7fd675331eca12bd9",
+    "src/kernels/spgemm/legacy/csr_rvv_i8_indexed_marked.c": "1d9e27d51c152249534998fbc86f2c4b25e64545efc9bf798018da8def92ee22",
+    "src/kernels/spgemm/legacy/csr_scalar_f32.c": "76d49aef4c6007177b2fd11d29660f0ab28772fe02c0c9ec4c22b1fefa417096",
+    "src/kernels/spgemm/legacy/csr_scalar_f64.c": "6920ccab8f3df43fffe4ca24d2db7ffff326e377c5364122ea73dab9d2fa623d",
+    "src/kernels/spgemm/legacy/csr_scalar_i8.c": "141de18a0761a4e98d0c33faf8ae07072e3c95a63cbe175417fbc6ff69adf965",
+    "src/kernels/spgemm/legacy/csr_scalar_unroll4_f32.c": "d9325b26e3aca9a861f19fa430a38d4437f2411d033da94cd6cc5178366bb8f7",
+    "src/kernels/spgemm/legacy/csr_spgemm_wrappers.c": "b522612328c6bbc154e568b9b5d7fc0a499b9942f0f62d6bf04521145af88fe6",
+    "src/kernels/spgemm/rvsp_support.c": "e3e46f45aa981cd868ebced1a372e74afc4eb7ab6eb0fef335271b11e53d92fe",
+    "src/kernels/spgemm/rvsp_symbolic.c": "3f046d7f9770326c9f9396c831b546057a24d7e7d77222fb66711a6a8166e7d5",
+    "src/kernels/spgemm/rvv_vla_f32.inc": "b816105861ffd8f23f5d40c06f39b7944661a30b395d9a90a1db89e029d832eb",
+    "src/kernels/spgemm/symbolic_merge.c": "41d3222a8ba26b26636c0a5d1f8e525a0f5251db058cf9c25d6871d7f24f22a0"
+  }
+}
