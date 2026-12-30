@@ -212,16 +212,25 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->estimated = 0;
     descr->c_nnz = 0;
 
-    if (descr->algo == RVSP_SPGEMM_ALGO_HASH) {
+    if (descr->algo == RVSP_SPGEMM_ALGO_HASH || descr->algo == RVSP_SPGEMM_ALGO_HEAP) {
         int32_t max_row = 0;
         status = rvsp_merge_symbolic(A, B, &descr->c_row_ptr,
             &descr->c_col_idx, &descr->op_counts, &max_row);
         if (status != RVSP_SUCCESS)
             return status;
-        descr->sparse_capacity = rvsp_hash_capacity(max_row);
-        if (!descr->sparse_capacity)
+        if (descr->algo == RVSP_SPGEMM_ALGO_HASH) {
+            descr->sparse_capacity = rvsp_hash_capacity(max_row);
+            descr->workspace_bytes = descr->sparse_capacity * (sizeof(int32_t) + sizeof(float));
+        } else {
+            int32_t max_fan = 0;
+            for (int32_t r = 0; r < A->rows; ++r)
+                if (A->row_ptr[r + 1] - A->row_ptr[r] > max_fan)
+                    max_fan = A->row_ptr[r + 1] - A->row_ptr[r];
+            descr->sparse_capacity = (size_t)max_fan;
+            descr->workspace_bytes = rvsp_heap_workspace_bytes(max_fan);
+        }
+        if (!descr->workspace_bytes)
             return RVSP_ERROR_ALLOCATION_FAILED;
-        descr->workspace_bytes = descr->sparse_capacity * (sizeof(int32_t) + sizeof(float));
         descr->c_nnz = descr->c_row_ptr[A->rows];
         goto capture_dimensions;
     }

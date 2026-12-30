@@ -98,7 +98,8 @@ extern "C"
         RVSP_SPGEMM_ALGO_VLA_M1 = 4,
         RVSP_SPGEMM_ALGO_VLA_M2 = 5,
         RVSP_SPGEMM_ALGO_VLA_M4 = 6,
-        RVSP_SPGEMM_ALGO_HASH = 7
+        RVSP_SPGEMM_ALGO_HASH = 7,
+        RVSP_SPGEMM_ALGO_HEAP = 8
     } rvsp_spgemm_algo_t;
 
     typedef struct

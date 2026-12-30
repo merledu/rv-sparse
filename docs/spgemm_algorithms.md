@@ -29,6 +29,16 @@ Only touched slots are cleared between rows. All values are drained before
 deleting keys, so deletion cannot break lookup chains. No allocation or sort
 occurs during numeric execution. B can have INT32_MAX columns with tiny output.
 
+## Numeric heap merge (ID 8)
+
+This kernel seeds one iterator for each nonempty B row referenced by an A row,
+builds a min-heap, and merges contributions directly into sorted output values.
+The key is (column, A position), preserving the scalar contribution order for
+each column. Numeric work is O(P log(F + 1) + Z), workspace is 16*max(F,1)
+bytes, with no dense array, probing, clearing sweep or final sort. FP32 is
+supported on any scalar C11 host. It trades extra comparisons for very low
+scratch use and is especially relevant for small fan-in and very wide output.
+
 The plan owns sorted output columns and per-row product counts; values can
 change without repeated symbolic analysis. Changing input indices requires
 new work estimation. A descriptor and its workspace are not concurrently
