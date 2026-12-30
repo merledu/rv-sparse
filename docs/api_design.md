@@ -101,6 +101,9 @@ also clears binding. See the [working example](../examples/spgemm_values_reuse_f
 | 10 | Scalar FP64 hash |
 | 11 | FP32 row-local heap/hash |
 | 12 | FP32 mixed-bucket hash experiment |
+| 13 | FP32 cursor-window scalar accumulator |
+| 14 | FP32 cursor-window RVV intrinsics accumulator |
+| 15 | FP32 cursor-window RVV inline-asm accumulator |
 
 Use `rvsp_spgemm_kernel_count/info`, `kernel_available`,
 `rvsp_spgemm_get_selected_kernel` (implementation and reason),
@@ -122,6 +125,10 @@ Converters leave outputs unchanged on failure and allocate owned arrays.
 [sparse_operations.md](sparse_operations.md) defines checked CSR SpMV/SpMM,
 row-major dense strides, FP32/FP64 vector execution and scalar BSR/SELL SpMV.
 SpMV/SpMM public calls include input validation; raw math loops are separate.
+`rvsp_spmm_csr_rowpair_f32` is a separate FP32 experiment; the operation-scoped
+SpMM registry pins `RVSP_SPMM_ALGO_ROWPAIR_F32=1` and its distinct executor.
+See [the row-pair contract](spmm_pair.md). Neither it nor the window experiments
+replace existing public functions, algorithm identities or DEFAULT/AUTO policy.
 
 ## Status codes
 

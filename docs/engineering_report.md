@@ -1,5 +1,10 @@
 # RV-Sparse 0.2 engineering report
 
+This report records the original implementation/evidence checkpoint. The later
+[research pass](research_pass_2026-11-29.md) adds cursor-window SpGEMM,
+an explicit asm variant, paired-row SpMM and expanded validation/benchmarks.
+Counts and measurements below describe the earlier checkpoint.
+
 Development branch: `feat/extensible-sparse-backend`, starting from `60177a5`.
 The work delivers tested, additive kernel and API foundations while preserving
 the original experimental baselines. Native RVV performance and matched

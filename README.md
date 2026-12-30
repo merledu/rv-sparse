@@ -13,10 +13,11 @@ algorithm IDs while adding explicit extensions.
 | SpGEMM FP32 | Preserved scalar/indexed/contiguous/adaptive kernels; new VLA LMUL 1/2/4, hash, mixed hash, heap and row-local accumulation |
 | SpGEMM FP64 | Reusable scalar hash; preserved legacy scalar one-shot path |
 | Repeated execution | Cached symbolic structure, checked scratch, optional bound values-only output |
-| Dispatch | 13 stable algorithm IDs including explicit AUTO, queryable selection/reason and structural statistics |
+| Dispatch | 16 stable SpGEMM IDs including explicit AUTO, operation-scoped SpMM registry, queryable selection/reason and structural statistics |
 | Parallelism | Optional OpenMP, work-based row cuts, private scratch, reduced-team correctness |
 | Formats | CSR, COO import, CSC/transpose, rectangular BSR, SELL-C-sigma and ELL |
 | SpMV/SpMM | CSR FP32/FP64 scalar and RVV; scalar FP32 BSR and SELL/ELL SpMV |
+| Locality experiments | Scalar/RVV/inline-asm window SpGEMM; explicit paired-pattern FP32 RVV SpMM |
 | INT8 | Preserved scalar one-shot, INT64 accumulation with checked INT32 output |
 | Validation | Scalar/dense references, dynamic-range error bounds, allocation failures, sanitizers, cross-VLEN and no-vector fallback |
 
@@ -77,6 +78,7 @@ and changes A's values without repeating analysis or index copies.
 
 * [Public API and contracts](docs/api_design.md)
 * [SpGEMM algorithms/workspace](docs/spgemm_algorithms.md), [RVV engineering](docs/rvv_kernels.md)
+* [Cursor-window and inline asm](docs/window_spgemm.md), [paired-row SpMM](docs/spmm_pair.md), [research experiments](docs/research_directions.md)
 * [Registry and performance model](docs/dispatch.md), [OpenMP execution](docs/parallel_execution.md)
 * [Formats/conversion](docs/formats.md), [precision](docs/precision.md), [SpMV/SpMM](docs/sparse_operations.md)
 * [Portable benchmark, confidence intervals, tuning and conversion costs](bench/PERFORMANCE.md)

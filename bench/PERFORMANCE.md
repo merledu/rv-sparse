@@ -65,9 +65,10 @@ it excludes allocator slack, descriptor metadata and temporary symbolic peaks.
 Workspace bytes are the actual required caller allocation, including threads.
 Peak process RSS and memory-controller traffic are not collected.
 The original-revision harness emits zero for unavailable retained-payload
-statistics; this is not a measurement of zero plan memory. Thread counts in
-the CSV are requested team sizes. Library statistics expose actual team size,
-but these CSVs do not record it; document this limit in scaling reports.
+statistics; this is not a measurement of zero plan memory. `threads` is requested
+team size. New CSVs also record planned/last observed actual teams, and min/max
+for end-to-end timed plans; numeric batches observe only their last operation.
+Historical CSVs lack those observations. See [benchmark additions](../docs/benchmark_revision_notes.md).
 
 Summaries report medians, p05/p95, hierarchical bootstrap 95% intervals (resample
 process blocks, then samples within them), workspace and structural GFLOP/s.
