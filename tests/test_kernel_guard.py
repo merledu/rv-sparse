@@ -36,5 +36,13 @@ class KernelPreservation(unittest.TestCase):
         self.assertGreaterEqual(len(current["kernels"]), 12)
         self.assertIn("src/kernels/spgemm/accum_scalar_f32.c", current["sources"])
 
+    def test_spmm_identity_is_append_only(self):
+        old = copy.deepcopy(self.old)
+        new = copy.deepcopy(old); new["spmm_kernels"] = {"1": {"name": "pair", "executor": "pair_fn"}}
+        self.assertTrue(differences(old, new))
+        self.assertFalse(differences(old, new, allow_new=True))
+        old = copy.deepcopy(new); new["spmm_kernels"]["1"]["executor"] = "replacement"
+        self.assertTrue(differences(old, new, True, True))
+
 
 if __name__ == "__main__": unittest.main()

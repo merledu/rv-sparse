@@ -140,6 +140,7 @@
     "src/kernels/level2/csr_scalar.inc": "e74b5d74ad3ad89adb13be8c0f0489aa756c2bd0452a196446fcc00226f2a08d",
     "src/kernels/level2/csr_scalar_f32.c": "ae9c939d8ca82b9ddc6adc4888fbc9c7c2e22980bcfc2aab5028d7fbf3070a91",
     "src/kernels/level2/csr_scalar_f64.c": "52d46f35371ec3c14177fec768ba9a68a73ec5ea8e94e33d2d06977cc61e7901",
+    "src/kernels/level2/spmm_pair_rvv_f32.c": "ee27884118f6883869902de68f713196b137c99082c6d999552c45b2a23e5d75",
     "src/kernels/spgemm/accum_adaptive_f32.c": "e0b02567fae56818d0adef46c6e53e9431045007558be823d077042fa558032b",
     "src/kernels/spgemm/accum_contig_f32.c": "013ce4cebbd00322b3801e67e1eeaad4c499092f24ef2b118432e65506cb6d6c",
     "src/kernels/spgemm/accum_hash_f32.c": "95ee0552ddac3c233c7e2449bd103e4801a8a7588996c8e86eb5a0d86bec4759",
@@ -172,5 +173,14 @@
     "src/kernels/spgemm/rvv_vla_f32.inc": "b816105861ffd8f23f5d40c06f39b7944661a30b395d9a90a1db89e029d832eb",
     "src/kernels/spgemm/symbolic_merge.c": "41d3222a8ba26b26636c0a5d1f8e525a0f5251db058cf9c25d6871d7f24f22a0",
     "src/kernels/spgemm/window_core_f32.inc": "8b169cfac75224f1943113dc99904207c7798ed62bc7131f10562ef34055d329"
+  },
+  "spmm_kernels": {
+    "1": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPMM_ALGO_ROWPAIR_F32",
+      "executor": "rvsp_spmm_rowpair_rvv_f32",
+      "isa": "rv64gcv",
+      "name": "rvv_spmm_rowpair_f32"
+    }
   }
 }

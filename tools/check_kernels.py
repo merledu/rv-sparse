@@ -39,11 +39,29 @@ def snapshot(root=ROOT):
             # with normalized newlines so identical checkouts compare equally.
             data = path.read_text(encoding="utf-8").replace("\r\n", "\n").encode("utf-8")
             sources[path.relative_to(root).as_posix()] = hashlib.sha256(data).hexdigest()
-    return {"schema": 1, "kernels": kernels, "sources": sources}
+    spmm = {}
+    pair = root / "src/core/sparse_ops_pair.c"
+    if pair.exists():
+        header = (root / "include/rv_sparse_ops.h").read_text(encoding="utf-8")
+        ids = {name: int(value) for name, value in
+               re.findall(r"(RVSP_SPMM_ALGO_[A-Z0-9_]+)\s*=\s*(\d+)", header)}
+        rows = re.findall(r'\{(RVSP_SPMM_ALGO_\w+),\s*"([^"]+)",\s*"([^"]+)",\s*'
+                          r'(RVSP_DTYPE_\w+),\s*"([^"]+)"\}', pair.read_text(encoding="utf-8"))
+        if len(rows) != len(ids):
+            raise ValueError("every SpMM algorithm must have one immutable registry entry")
+        for enum_name, name, isa, dtype, executor in rows:
+            key = str(ids[enum_name])
+            if key in spmm or name in {v["name"] for v in spmm.values()}:
+                raise ValueError("duplicate SpMM identity")
+            spmm[key] = dict(enum=enum_name, name=name, isa=isa, dtype=dtype, executor=executor)
+    return {"schema": 1, "kernels": kernels, "spmm_kernels": spmm, "sources": sources}
 
 
 def differences(old, current, allow_new=False, allow_fixes=False):
     errors = []
+    for key, kernel in old.get("spmm_kernels", {}).items():
+        if current.get("spmm_kernels", {}).get(key) != kernel:
+            errors.append(f"published SpMM ID {key} was removed, renamed or repointed")
     for key, kernel in old["kernels"].items():
         if current["kernels"].get(key) != kernel:
             errors.append(f"published ID {key} was removed, renamed or repointed")
@@ -53,6 +71,8 @@ def differences(old, current, allow_new=False, allow_fixes=False):
         elif current["sources"][path] != digest and not allow_fixes:
             errors.append(f"protected kernel source changed: {path}; add a variant or document a correctness fix")
     if not allow_new:
+        for key in current.get("spmm_kernels", {}).keys() - old.get("spmm_kernels", {}).keys():
+            errors.append(f"new SpMM ID {key}: run --extend after tests")
         for key in current["kernels"].keys() - old["kernels"].keys():
             errors.append(f"new kernel ID {key}: run --extend after tests")
         for path in current["sources"].keys() - old["sources"].keys():
@@ -81,7 +101,8 @@ def main():
         LOCK.write_text(json.dumps(current, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     elif not LOCK.exists():
         p.error("catalog missing; initialize with --extend")
-    print(f"Kernel catalog: {len(current['kernels'])} stable IDs, {len(current['sources'])} protected sources")
+    print(f"Kernel catalog: {len(current['kernels'])} SpGEMM IDs, "
+          f"{len(current.get('spmm_kernels', {}))} SpMM IDs, {len(current['sources'])} protected sources")
 
 
 if __name__ == "__main__":
