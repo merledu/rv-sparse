@@ -54,6 +54,8 @@ ctest --test-dir build/native-rvv --output-on-failure \
   > build/native-evidence/tests.txt 2>&1
 OMP_THREAD_LIMIT=2 build/native-rvv/test_parallel
 OMP_DYNAMIC=TRUE build/native-rvv/test_parallel
+OMP_THREAD_LIMIT=1 build/native-rvv/test_partition_workspace
+OMP_THREAD_LIMIT=2 build/native-rvv/test_partition_workspace
 python3 tools/check_kernels.py
 python3 tools/check_rvv_assembly.py build/native-rvv --objdump objdump
 build/native-rvv/rvsp_bench --capabilities
@@ -134,10 +136,14 @@ enable a candidate AUTO profile merely because it wins these synthetic cases.
 > performance validation is still pending. Could you help identify someone who
 > can run the correctness and benchmark suites on the target platform?
 >
-> The branch includes reproducible commands and scripts that save raw results
-> and metadata. We need the platform/CPU and vector configuration, OS, compiler
-> version, build flags and thread settings alongside the results, so we can
-> document both improvements and regressions accurately.
+> The supplied SpacemiT X60 configuration now has a ready platform profile.
+> Please run `python3 tools/run_platform.py --profile spacemit-x60
+> --output build/x60-check-01 --mode check` from the checkout. After that passes,
+> run the same command with `--output build/x60-full-01 --mode all`.
+> The runner captures compiler/platform/VLEN information, correctness logs,
+> raw samples, confidence intervals and per-team workspace growth. Please send
+> back `build/x60-full-01.tar.gz` and its `.sha256` sidecar. If a run fails,
+> please return that diagnostic bundle too so we can investigate it.
 >
 > I will share the branch or draft PR once it is available for review. Thanks!
 

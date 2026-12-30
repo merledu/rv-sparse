@@ -4,6 +4,8 @@ This report records the original implementation/evidence checkpoint. The later
 [research pass](research_pass_2026-11-29.md) adds cursor-window SpGEMM,
 an explicit asm variant, paired-row SpMM and expanded validation/benchmarks.
 Counts and measurements below describe the earlier checkpoint.
+The [2026-12-24 validation and workspace pass](platform_readiness_2026-12-24.md)
+records partition-local scratch, stronger evidence packaging and current checks.
 
 Development branch: `feat/extensible-sparse-backend`, starting from `60177a5`.
 The work delivers tested, additive kernel and API foundations while preserving

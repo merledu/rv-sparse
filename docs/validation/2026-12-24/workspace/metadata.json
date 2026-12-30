@@ -1,0 +1,19 @@
+{
+  "purpose": "Required numeric scratch audit only; timings are diagnostic and do not establish speedup.",
+  "former_revision": "15d7a562aa7699e2a35d5c561a2b692034007c09",
+  "current_revision": "e747ba028c2214e8e1d6dc52fccaa8e6ad981125",
+  "harness_sha256": "0c5adb98d582667bbf82691158efa27f7d4498238a3d23fd56e3630eb89e4da3",
+  "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+  "binary_sha256": {
+    "former": "94d8d8f48506a9c85ad0cf7d809f55a3b74cde845b820bad47d4f967cc3c345c",
+    "current": "efb860df9801e3246853fb84dfc3aa022264d8e13842bd06405103d00cebc5b0"
+  },
+  "sample_count": 224,
+  "input_signature": "97522e85e0bc8e3d",
+  "raw_sha256": "079d9cb0c958228a3238995f71437c09fba7b0715d1676c2b994d80fadf05eff",
+  "workspace_sha256": "710693668acf4606a7377602646b525733175776b72e7b37f92bb5f271ef4a23",
+  "source_tree_sha256": "bef17245277a1c5eb594d1437ad2f789ad7179c823753d0e1b621a013257be12",
+  "harness_sha256_crlf_normalized": "0c5adb98d582667bbf82691158efa27f7d4498238a3d23fd56e3630eb89e4da3",
+  "compiler_flags": "-Wall -Wextra -Wpedantic -Werror -O3 -DNDEBUG -fopenmp",
+  "storage_note": "CSV bytes retained unchanged, protected by scoped -text Git attributes; no latency claims."
+}

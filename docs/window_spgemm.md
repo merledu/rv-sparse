@@ -15,10 +15,12 @@ then drain the sorted output slots. Skip unoccupied windows without visiting
 the intervening coordinate range. No list of intermediate numerical products,
 global histogram or O(B.cols) numeric buffer is materialized.
 
-If F is maximum A-row fan-in, scratch is
-`4*min(max(B.cols,1),4096) + 4*F` bytes per worker for nonempty products. The
+If F is maximum A-row fan-in in a planned partition, scratch is
+`4*min(max(B.cols,1),4096) + 4*F` bytes for that nonempty partition. The
 descriptor's existing P=0 fast path needs just one scalar element. Workspace
-budgets include worker replication/alignment. All cursors use int32 storage;
+budgets sum the partition-local regions and alignment. Empty partitions reserve
+no region; reduced runtime teams still use each partition's own scratch.
+All cursors use int32 storage;
 four-byte FP32 scratch alignment is sufficient. Window upper bounds use int64
 arithmetic so the final window remains safe near INT32_MAX columns.
 

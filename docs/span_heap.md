@@ -15,7 +15,8 @@ structural entries. Arithmetic order follows the selected preserved convention.
 
 The inspector uses canonical B-row endpoints to obtain the same structural span
 in O(nnz(A)+rows) work, without enumerating extra products. It reserves the maximum
-across rows of 4*span bytes for eligible rows, or 16*fan-in bytes for wide rows.
+across each planned partition's rows of 4*span bytes for eligible rows, or
+16*fan-in bytes for wide rows. Each partition has its own maximum and offset.
 This is a maximum, not a sum; exact compact patterns may need much less than
 16 KiB. An all-empty product uses the existing one-element fast path. Numeric
 execution allocates nothing and supports checked/bound output and private

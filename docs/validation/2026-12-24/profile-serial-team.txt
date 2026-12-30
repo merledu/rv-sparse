@@ -1,0 +1,10 @@
+Internal ctest changing into directory: <checkout>/build/platform-kit-improved-2026-12-24/build/release
+Test project <checkout>/build/platform-kit-improved-2026-12-24/build/release
+    Start 12: test_parallel
+1/2 Test #12: test_parallel ....................   Passed    0.01 sec
+    Start 13: test_partition_workspace
+2/2 Test #13: test_partition_workspace .........   Passed    0.06 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.10 sec

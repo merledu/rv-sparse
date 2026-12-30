@@ -6,7 +6,7 @@ main. Each subject summarizes the corresponding coherent change. The
 [engineering report](engineering_report.md) groups the resulting capabilities
 and links to validation, raw performance evidence and remaining work.
 
-This checkpoint lists **59 commits**, through `5bb9f91ecb0b94f10ed2501e17718bcf02a895d9`.
+This checkpoint lists **64 commits**, through `e747ba028c2214e8e1d6dc52fccaa8e6ad981125`.
 The final commit that records this history is identified in the delivery
 message; a file cannot include its own commit hash before that commit exists.
 
@@ -71,6 +71,11 @@ message; a file cannot include its own commit hash before that commit exists.
 | 57 | `284f464485301bcc858beb5b42190d3e4e2ef7a2` | feat(platform): add native X60 profiles and benchmark evidence bundles |
 | 58 | `07628c898fac7011941e3116a3685c22435c0fcc` | docs(platform): record X60 handoff validation and complete local history |
 | 59 | `5bb9f91ecb0b94f10ed2501e17718bcf02a895d9` | fix(platform): canonicalize source fingerprint ordering across hosts |
+| 60 | `15d7a562aa7699e2a35d5c561a2b692034007c09` | docs(platform): finalize portable source handoff and validation history |
+| 61 | `f38b6ed7d69b6702511f8d377e1d3c562fa3abaf` | perf(core): size reusable SpGEMM scratch per row partition |
+| 62 | `14ac8f61fd17903825433382db28843da41d3934` | feat(bench): expose occupancy-dependent workspace scaling |
+| 63 | `1e947df1b0f8ee607adee8cb19467c193f440ed1` | feat(platform): verify evidence bundles without extraction |
+| 64 | `e747ba028c2214e8e1d6dc52fccaa8e6ad981125` | fix(platform): verify archives and exercise constrained partition scratch |
 
 To obtain every commit including the final history-recording commit:
 

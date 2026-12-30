@@ -84,7 +84,7 @@ and changes A's values without repeating analysis or index copies.
 * [Portable benchmark, confidence intervals, tuning and conversion costs](bench/PERFORMANCE.md)
 * [Review workflow and native RVV validation handoff](docs/native_rvv_validation.md)
 * [Profile-driven platform checks and benchmarks](docs/platform_benchmarks.md), [read-only platform inventory](docs/platform_info.md)
-* [Platform-kit validation and source-archive check](docs/platform_readiness_2026-12-10.md)
+* [Current validation and workspace results](docs/platform_readiness_2026-12-24.md), [earlier platform-kit checkpoint](docs/platform_readiness_2026-12-10.md)
 * [Compact-span / heap candidate](docs/span_heap.md)
 * [Original raw-kernel/Matrix Market benchmark](bench/README.md)
 * [Audit](docs/engineering_audit.md), [commit history](docs/commit_history.md)

@@ -29,6 +29,12 @@ thread state or silently change an explicit algorithm. Independent descriptors
 and workspaces can execute concurrently. A single mutable descriptor is not
 concurrently reentrant.
 
+The plan retains two size_t fields per partition for offset/capacity (16 bytes
+on the tested 64-bit targets) and one additional allocation. With reduced
+runtime teams, initialization occurs separately for assigned partitions.
+Uniform capacities can have no scratch saving; latency and peak process memory
+must be measured independently from the required scratch counts.
+
 The test suite compares all available FP32 algorithms to a serial reference
 over skewed work and repeated execution. `test_partition_workspace` additionally
 checks FP32/FP64, exact budgets, dirty scratch/canaries, bound output, empty
