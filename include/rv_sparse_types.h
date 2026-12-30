@@ -12,6 +12,7 @@
 #define RV_SPARSE_TYPES_H
 
 #include <stdint.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
@@ -49,7 +50,8 @@ extern "C"
     {
         RVSP_BACKEND_SCALAR,
         RVSP_BACKEND_SCALAR_UNROLL4,
-        RVSP_BACKEND_RVV_INTRINSICS
+        RVSP_BACKEND_RVV_INTRINSICS,
+        RVSP_BACKEND_AUTO
     } rvsp_backend_t;
 
     typedef struct
@@ -99,7 +101,8 @@ extern "C"
         RVSP_SPGEMM_ALGO_VLA_M2 = 5,
         RVSP_SPGEMM_ALGO_VLA_M4 = 6,
         RVSP_SPGEMM_ALGO_HASH = 7,
-        RVSP_SPGEMM_ALGO_HEAP = 8
+        RVSP_SPGEMM_ALGO_HEAP = 8,
+        RVSP_SPGEMM_ALGO_AUTO = 9
     } rvsp_spgemm_algo_t;
 
     typedef struct
@@ -122,6 +125,20 @@ extern "C"
         int openmp;
         int max_threads;
     } rvsp_hardware_info_t;
+
+    typedef struct
+    {
+        int64_t intermediate_products;
+        int32_t output_nnz;
+        int32_t max_a_row_nnz, max_b_row_nnz, max_output_row_nnz;
+        double mean_products, variance_products;
+        double contiguous_b_fraction;
+        double output_density, products_per_output;
+        double conventional_flops; /* Exactly 2 * intermediate_products. */
+        double spa_logical_bytes;  /* Logical traffic model, not measured bytes. */
+        double spa_arithmetic_intensity;
+        size_t workspace_bytes, retained_structure_bytes;
+    } rvsp_spgemm_stats_t;
 
 #ifdef __cplusplus
 }

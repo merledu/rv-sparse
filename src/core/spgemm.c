@@ -167,6 +167,9 @@ rvsp_status_t rvsp_spgemm_csr(const rvsp_csr_matrix_t *A,
                                      : output_dtype != input_dtype))
         return RVSP_ERROR_UNSUPPORTED_DTYPE;
 
+    if (backend == RVSP_BACKEND_AUTO && input_dtype == RVSP_DTYPE_FP32)
+        return spgemm_csr_v2_oneshot(A, B, C, RVSP_SPGEMM_ALGO_AUTO);
+
     /*
      * The fp32 scalar backends use the same implementation. The unroll option
      * remains an alias for compatibility since unrolling is a compile-time setting.

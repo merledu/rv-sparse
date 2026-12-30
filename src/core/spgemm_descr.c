@@ -20,6 +20,9 @@
 struct rvsp_spgemm_descr
 {
     rvsp_spgemm_algo_t algo;
+    rvsp_spgemm_algo_t selected_algo;
+    const char *reason;
+    rvsp_spgemm_stats_t stats;
     int estimated;
 
     /* Structure computed during work_estimation. */
@@ -51,11 +54,11 @@ rvsp_status_t rvsp_spgemm_get_selected_kernel(rvsp_spgemm_descr_t descr,
 {
     if (!descr || !info || !reason)
         return RVSP_ERROR_NULL_POINTER;
-    const rvsp_kernel_entry_t *entry = rvsp_kernel_find(descr->algo);
+    const rvsp_kernel_entry_t *entry = rvsp_kernel_find(descr->selected_algo);
     if (!entry)
         return RVSP_ERROR_UNSUPPORTED_BACKEND;
     *info = &entry->info;
-    *reason = "Explicit algorithm selection (DEFAULT preserves scalar SPA)";
+    *reason = descr->reason;
     return RVSP_SUCCESS;
 }
 
@@ -77,6 +80,8 @@ rvsp_status_t rvsp_spgemm_descr_create(rvsp_spgemm_descr_t *descr)
     }
 
     d->algo = RVSP_SPGEMM_ALGO_DEFAULT;
+    d->selected_algo = d->algo;
+    d->reason = "DEFAULT preserves the scalar SPA baseline";
     d->workspace_limit = SIZE_MAX;
 
     *descr = d;
@@ -118,6 +123,9 @@ rvsp_status_t rvsp_spgemm_set_algo(rvsp_spgemm_descr_t descr,
     }
 
     descr->algo = algo;
+    descr->selected_algo = algo;
+    descr->reason = algo == RVSP_SPGEMM_ALGO_AUTO ? "AUTO awaits structural analysis"
+                                                : "Explicit algorithm selection";
 
     return RVSP_SUCCESS;
 }
@@ -164,6 +172,62 @@ static rvsp_status_t check_operand(const rvsp_csr_matrix_t *M)
     return RVSP_SUCCESS;
 }
 
+static void inspect_work(rvsp_spgemm_descr_t d,
+                        const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B)
+{
+    memset(&d->stats, 0, sizeof(d->stats));
+    rvsp_spgemm_stats_t *s = &d->stats;
+    int64_t contiguous = 0;
+    for (int32_t r = 0; r < B->rows; ++r) {
+        int32_t n = B->row_ptr[r + 1] - B->row_ptr[r];
+        if (n > s->max_b_row_nnz) s->max_b_row_nnz = n;
+        if (n > 1 && B->col_idx[B->row_ptr[r + 1] - 1] - B->col_idx[B->row_ptr[r]] == n - 1)
+            contiguous += n;
+    }
+    s->contiguous_b_fraction = B->nnz ? (double)contiguous / B->nnz : 0;
+    double m2 = 0;
+    for (int32_t r = 0; r < A->rows; ++r) {
+        int32_t fan = A->row_ptr[r + 1] - A->row_ptr[r];
+        if (fan > s->max_a_row_nnz) s->max_a_row_nnz = fan;
+        int64_t products = 0;
+        for (int32_t p = A->row_ptr[r]; p < A->row_ptr[r + 1]; ++p) {
+            int32_t k = A->col_idx[p];
+            products += (int64_t)B->row_ptr[k + 1] - B->row_ptr[k];
+        }
+        s->intermediate_products += products;
+        double delta = (double)products - s->mean_products;
+        s->mean_products += delta / ((double)r + 1);
+        m2 += delta * ((double)products - s->mean_products);
+    }
+    s->variance_products = A->rows ? m2 / A->rows : 0;
+    d->selected_algo = d->algo;
+    if (d->algo != RVSP_SPGEMM_ALGO_AUTO) return;
+    const size_t dense = (size_t)(B->cols > 0 ? B->cols : 1) * sizeof(float);
+    if (B->cols > 65536 && s->max_a_row_nnz <= 4) {
+        d->selected_algo = RVSP_SPGEMM_ALGO_HEAP;
+        d->reason = "Wide output and fan-in <= 4 favor bounded heap scratch";
+    } else if (dense > d->workspace_limit ||
+               (B->cols > 4096 && s->mean_products < (double)B->cols / 16)) {
+        d->selected_algo = RVSP_SPGEMM_ALGO_HASH;
+        d->reason = "Sparse wide rows or numeric budget favor bounded hash scratch";
+    } else if (rvsp_rvv_available() && s->max_b_row_nnz >= 16 &&
+               s->contiguous_b_fraction >= 0.6) {
+        d->selected_algo = RVSP_SPGEMM_ALGO_VLA_M1;
+        d->reason = "RVV available and >=60% of B entries in full contiguous rows";
+    } else {
+        d->selected_algo = RVSP_SPGEMM_ALGO_DEFAULT;
+        d->reason = "Compact workspace or short/fragmented rows retain scalar SPA";
+    }
+}
+
+rvsp_status_t rvsp_spgemm_get_stats(rvsp_spgemm_descr_t d, rvsp_spgemm_stats_t *stats)
+{
+    if (!d || !stats) return RVSP_ERROR_NULL_POINTER;
+    if (!d->estimated) return RVSP_ERROR_INVALID_ARGUMENT;
+    *stats = d->stats;
+    return RVSP_SUCCESS;
+}
+
 rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
                                           const rvsp_csr_matrix_t *A,
                                           const rvsp_csr_matrix_t *B,
@@ -205,6 +269,8 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     if (status != RVSP_SUCCESS)
         return status;
 
+    inspect_work(descr, A, B);
+
     /* Re-estimating discards any structure from a previous call. */
     free(descr->c_row_ptr);
     free(descr->c_col_idx);
@@ -215,13 +281,13 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->estimated = 0;
     descr->c_nnz = 0;
 
-    if (descr->algo == RVSP_SPGEMM_ALGO_HASH || descr->algo == RVSP_SPGEMM_ALGO_HEAP) {
+    if (descr->selected_algo == RVSP_SPGEMM_ALGO_HASH || descr->selected_algo == RVSP_SPGEMM_ALGO_HEAP) {
         int32_t max_row = 0;
         status = rvsp_merge_symbolic(A, B, &descr->c_row_ptr,
             &descr->c_col_idx, &descr->op_counts, &max_row);
         if (status != RVSP_SUCCESS)
             return status;
-        if (descr->algo == RVSP_SPGEMM_ALGO_HASH) {
+        if (descr->selected_algo == RVSP_SPGEMM_ALGO_HASH) {
             descr->sparse_capacity = rvsp_hash_capacity(max_row);
             descr->workspace_bytes = descr->sparse_capacity * (sizeof(int32_t) + sizeof(float));
         } else {
@@ -234,6 +300,13 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
         }
         if (!descr->workspace_bytes)
             return RVSP_ERROR_ALLOCATION_FAILED;
+        if (descr->algo == RVSP_SPGEMM_ALGO_AUTO &&
+            descr->workspace_bytes > descr->workspace_limit) {
+            descr->selected_algo = RVSP_SPGEMM_ALGO_HEAP;
+            descr->reason = "Hash exceeds numeric budget; use bounded fan-in heap";
+            descr->sparse_capacity = (size_t)descr->stats.max_a_row_nnz;
+            descr->workspace_bytes = rvsp_heap_workspace_bytes(descr->stats.max_a_row_nnz);
+        }
         if (descr->workspace_bytes > descr->workspace_limit)
             return RVSP_ERROR_INSUFFICIENT_WORKSPACE;
         descr->c_nnz = descr->c_row_ptr[A->rows];
@@ -301,6 +374,23 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->workspace_bytes = (size_t)(B->cols > 0 ? B->cols : 1) * sizeof(float);
 
 capture_dimensions:
+    descr->stats.output_nnz = descr->c_nnz;
+    for (int32_t r = 0; r < A->rows; ++r) {
+        int32_t n = descr->c_row_ptr[r + 1] - descr->c_row_ptr[r];
+        if (n > descr->stats.max_output_row_nnz) descr->stats.max_output_row_nnz = n;
+    }
+    descr->stats.output_density = A->rows && B->cols
+        ? (double)descr->c_nnz / ((double)A->rows * B->cols) : 0;
+    descr->stats.products_per_output = descr->c_nnz
+        ? (double)descr->stats.intermediate_products / descr->c_nnz : 0;
+    descr->stats.conventional_flops = 2.0 * (double)descr->stats.intermediate_products;
+    descr->stats.spa_logical_bytes = 16.0 * (double)descr->stats.intermediate_products +
+        16.0 * A->nnz + 8.0 * descr->c_nnz + 4.0 * ((double)A->rows + 1);
+    descr->stats.spa_arithmetic_intensity = descr->stats.conventional_flops /
+        descr->stats.spa_logical_bytes;
+    descr->stats.workspace_bytes = descr->workspace_bytes;
+    descr->stats.retained_structure_bytes = ((size_t)A->rows + 1) * sizeof(int32_t) +
+        (size_t)A->rows * sizeof(int64_t) + (size_t)descr->c_nnz * sizeof(int32_t);
     descr->a_rows = A->rows;
     descr->a_cols = A->cols;
     descr->a_nnz = A->nnz;
@@ -378,8 +468,8 @@ static rvsp_status_t compute_impl(rvsp_spgemm_descr_t descr,
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
-    const rvsp_kernel_entry_t *entry = rvsp_kernel_find(descr->algo);
-    if (!rvsp_spgemm_kernel_available(descr->algo))
+    const rvsp_kernel_entry_t *entry = rvsp_kernel_find(descr->selected_algo);
+    if (!rvsp_spgemm_kernel_available(descr->selected_algo))
     {
         return RVSP_ERROR_UNSUPPORTED_BACKEND;
     }
@@ -394,7 +484,7 @@ static rvsp_status_t compute_impl(rvsp_spgemm_descr_t descr,
         C->format = RVSP_FORMAT_CSR;
         return RVSP_SUCCESS;
     }
-    const rvsp_numeric_fn numeric = numeric_for(descr->algo);
+    const rvsp_numeric_fn numeric = numeric_for(descr->selected_algo);
 
     memcpy(C->row_ptr, descr->c_row_ptr,
            ((size_t)descr->a_rows + 1) * sizeof(int32_t));

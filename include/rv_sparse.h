@@ -37,6 +37,8 @@ extern "C"
     rvsp_status_t rvsp_spgemm_get_selected_kernel(rvsp_spgemm_descr_t descr,
                                                  const rvsp_kernel_info_t **info,
                                                  const char **reason);
+    rvsp_status_t rvsp_spgemm_get_stats(rvsp_spgemm_descr_t descr,
+                                       rvsp_spgemm_stats_t *stats);
 
     /*
      * CSR matrix lifecycle.
