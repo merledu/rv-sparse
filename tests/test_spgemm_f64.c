@@ -24,8 +24,9 @@ int main(void)
     c = (rvsp_csr_matrix_t){3, 2, 3, crp, cci, cv, RVSP_DTYPE_FP64, RVSP_FORMAT_CSR, 0};
     void *ws = malloc(bytes); CHECK(ws);
     OK(rvsp_spgemm_compute_checked(d, &a, &b, &c, ws, bytes));
+    OK(rvsp_spgemm_bind_output(d, &c));
     ((double *)a.values)[0] *= 2;
-    OK(rvsp_spgemm_compute_checked(d, &a, &b, &c, ws, bytes));
+    OK(rvsp_spgemm_compute_values_checked(d, &a, &b, &c, ws, bytes));
     CHECK(fabs(cv[0] - 2.0000000004) < 1e-14);
     free(ws); rvsp_spgemm_descr_destroy(d);
     opts.backend = RVSP_BACKEND_AUTO;

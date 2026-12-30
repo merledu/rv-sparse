@@ -45,6 +45,8 @@ struct rvsp_spgemm_descr
     size_t workspace_stride;
     int requested_threads, workers;
     int32_t *partitions;
+    const int32_t *bound_row_ptr, *bound_col_idx;
+    int output_bound;
 };
 
 rvsp_status_t rvsp_spgemm_get_selected_kernel(rvsp_spgemm_descr_t descr,
@@ -154,7 +156,10 @@ rvsp_status_t rvsp_spgemm_set_threads(rvsp_spgemm_descr_t d, int threads)
  * replaced/recycled output buffers need no address-based lifetime tracking. */
 void rvsp_spgemm_invalidate_structure(rvsp_spgemm_descr_t descr)
 {
-    (void)descr;
+    if (descr) {
+        descr->output_bound = 0;
+        descr->bound_row_ptr = descr->bound_col_idx = NULL;
+    }
 }
 
 static rvsp_status_t check_operand(const rvsp_csr_matrix_t *M)
@@ -304,6 +309,7 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->estimated = 0;
     descr->c_nnz = 0;
     free(descr->partitions); descr->partitions = NULL;
+    rvsp_spgemm_invalidate_structure(descr);
 
     /* No structural products means C is empty, regardless of column extent.
      * Do not allocate or initialize a dense marker/accumulator for this case. */
@@ -487,11 +493,39 @@ static void execute_rows(rvsp_spgemm_descr_t d, const rvsp_kernel_entry_t *entry
         b->row_ptr, b->col_idx, b->values, acc, c->row_ptr + begin, c->col_idx, c->values);
 }
 
+static rvsp_status_t check_output(rvsp_spgemm_descr_t d, const rvsp_csr_matrix_t *c)
+{
+    if (!c || !c->row_ptr || (d->c_nnz && (!c->col_idx || !c->values)))
+        return RVSP_ERROR_NULL_POINTER;
+    if (c->dtype != d->dtype) return RVSP_ERROR_UNSUPPORTED_DTYPE;
+    if (c->rows != d->a_rows || c->cols != d->b_cols || c->nnz < d->c_nnz)
+        return RVSP_ERROR_INVALID_ARGUMENT;
+    return RVSP_SUCCESS;
+}
+
+static void copy_structure(rvsp_spgemm_descr_t d, rvsp_csr_matrix_t *c)
+{
+    memcpy(c->row_ptr, d->c_row_ptr, ((size_t)d->a_rows + 1) * sizeof(int32_t));
+    if (d->c_nnz) memcpy(c->col_idx, d->c_col_idx, (size_t)d->c_nnz * sizeof(int32_t));
+    c->nnz = d->c_nnz; c->format = RVSP_FORMAT_CSR;
+}
+
+rvsp_status_t rvsp_spgemm_bind_output(rvsp_spgemm_descr_t d, rvsp_csr_matrix_t *c)
+{
+    if (!d || !c) return RVSP_ERROR_NULL_POINTER;
+    if (!d->estimated) return RVSP_ERROR_INVALID_ARGUMENT;
+    rvsp_status_t status = check_output(d, c);
+    if (status != RVSP_SUCCESS) return status;
+    copy_structure(d, c);
+    d->bound_row_ptr = c->row_ptr; d->bound_col_idx = c->col_idx; d->output_bound = 1;
+    return RVSP_SUCCESS;
+}
+
 static rvsp_status_t compute_impl(rvsp_spgemm_descr_t descr,
                                   const rvsp_csr_matrix_t *A,
                                   const rvsp_csr_matrix_t *B,
                                   rvsp_csr_matrix_t *C,
-                                  void *workspace)
+                                  void *workspace, int refresh_structure)
 {
     if (descr == NULL || C == NULL || workspace == NULL)
     {
@@ -528,26 +562,13 @@ static rvsp_status_t compute_impl(rvsp_spgemm_descr_t descr,
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
 
-    if (C->row_ptr == NULL ||
-        (descr->c_nnz > 0 && (C->col_idx == NULL || C->values == NULL)))
-    {
-        return RVSP_ERROR_NULL_POINTER;
-    }
-
-    if (C->dtype != descr->dtype || A->dtype != descr->dtype || B->dtype != descr->dtype)
+    if (A->dtype != descr->dtype || B->dtype != descr->dtype)
     {
         return RVSP_ERROR_UNSUPPORTED_DTYPE;
     }
 
-    if (C->rows != descr->a_rows || C->cols != descr->b_cols)
-    {
-        return RVSP_ERROR_INVALID_ARGUMENT;
-    }
-
-    if (C->nnz < descr->c_nnz)
-    {
-        return RVSP_ERROR_INVALID_ARGUMENT;
-    }
+    status = check_output(descr, C);
+    if (status != RVSP_SUCCESS) return status;
 
     const rvsp_kernel_entry_t *entry = rvsp_kernel_find(descr->selected_algo);
     if (!rvsp_spgemm_kernel_available(descr->selected_algo))
@@ -555,10 +576,7 @@ static rvsp_status_t compute_impl(rvsp_spgemm_descr_t descr,
         return RVSP_ERROR_UNSUPPORTED_BACKEND;
     }
 
-    memcpy(C->row_ptr, descr->c_row_ptr,
-           ((size_t)descr->a_rows + 1) * sizeof(int32_t));
-    if (descr->c_nnz > 0)
-        memcpy(C->col_idx, descr->c_col_idx, (size_t)descr->c_nnz * sizeof(int32_t));
+    if (refresh_structure) copy_structure(descr, C);
 
     int unavailable = 0;
 #ifdef _OPENMP
@@ -595,8 +613,7 @@ static rvsp_status_t compute_impl(rvsp_spgemm_descr_t descr,
     return RVSP_SUCCESS;
 }
 
-rvsp_status_t rvsp_spgemm_compute_checked(rvsp_spgemm_descr_t descr,
-    const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B,
+static rvsp_status_t check_scratch(rvsp_spgemm_descr_t descr,
     rvsp_csr_matrix_t *C, void *workspace, size_t workspace_bytes)
 {
     if (!descr || !C || !workspace) return RVSP_ERROR_NULL_POINTER;
@@ -605,7 +622,26 @@ rvsp_status_t rvsp_spgemm_compute_checked(rvsp_spgemm_descr_t descr,
         return RVSP_ERROR_INSUFFICIENT_WORKSPACE;
     if ((uintptr_t)workspace % (descr->dtype == RVSP_DTYPE_FP64 ? _Alignof(double) : _Alignof(float)))
         return RVSP_ERROR_INVALID_ARGUMENT;
-    return compute_impl(descr, A, B, C, workspace);
+    return RVSP_SUCCESS;
+}
+
+rvsp_status_t rvsp_spgemm_compute_checked(rvsp_spgemm_descr_t descr,
+    const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B,
+    rvsp_csr_matrix_t *C, void *workspace, size_t workspace_bytes)
+{
+    rvsp_status_t status = check_scratch(descr, C, workspace, workspace_bytes);
+    return status == RVSP_SUCCESS ? compute_impl(descr, A, B, C, workspace, 1) : status;
+}
+
+rvsp_status_t rvsp_spgemm_compute_values_checked(rvsp_spgemm_descr_t descr,
+    const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B,
+    rvsp_csr_matrix_t *C, void *workspace, size_t workspace_bytes)
+{
+    rvsp_status_t status = check_scratch(descr, C, workspace, workspace_bytes);
+    if (status != RVSP_SUCCESS) return status;
+    if (!descr->output_bound || descr->bound_row_ptr != C->row_ptr ||
+        descr->bound_col_idx != C->col_idx) return RVSP_ERROR_INVALID_ARGUMENT;
+    return compute_impl(descr, A, B, C, workspace, 0);
 }
 
 rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,

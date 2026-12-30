@@ -98,7 +98,7 @@ def parser():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--cases", nargs="+", choices=CASES, default=CASES)
     p.add_argument("--algorithms", nargs="+", default=ALGORITHMS)
-    p.add_argument("--modes", nargs="+", choices=["numeric", "end-to-end"], default=["numeric"])
+    p.add_argument("--modes", nargs="+", choices=["numeric", "values", "end-to-end"], default=["numeric"])
     p.add_argument("--runs", type=int, default=7)
     p.add_argument("--batch", type=int, default=20)
     p.add_argument("--blocks", type=int, default=3)

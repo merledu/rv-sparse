@@ -19,7 +19,7 @@ static const algorithm algorithms[] = {
     {"heap", 8}, {"auto", 9}, {"row-auto", 11}
 };
 typedef struct { rvsp_spgemm_descr_t descr; rvsp_csr_matrix_t c;
-    void *workspace; size_t bytes; double analysis_s; } plan;
+    void *workspace; size_t bytes; double analysis_s; int values_only; } plan;
 static volatile double result_sink;
 static uint32_t rng;
 static uint32_t next_random(void) { rng = rng * UINT32_C(1664525) + UINT32_C(1013904223); return rng; }
@@ -89,7 +89,7 @@ static rvsp_csr_matrix_t generate(int32_t rows, int32_t cols, int degree,
     }
     free(length); return a;
 }
-static plan prepare(const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b, int id, int threads)
+static plan prepare(const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b, int id, int threads, int values_only)
 {
     plan p; memset(&p, 0, sizeof(p));
     require(rvsp_spgemm_descr_create(&p.descr));
@@ -106,12 +106,17 @@ static plan prepare(const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b, int 
     p.c = (rvsp_csr_matrix_t){a->rows, b->cols, nnz,
         allocate((size_t)a->rows + 1, sizeof(int32_t)), allocate((size_t)nnz, sizeof(int32_t)),
         allocate((size_t)nnz, sizeof(float)), RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 1};
-    p.workspace = allocate(p.bytes, 1); return p;
+    p.workspace = allocate(p.bytes, 1); p.values_only = values_only;
+#ifndef RVSP_BENCH_BASELINE
+    if (values_only) require(rvsp_spgemm_bind_output(p.descr, &p.c));
+#endif
+    return p;
 }
 static void compute(plan *p, const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b)
 {
 #ifndef RVSP_BENCH_BASELINE
-    require(rvsp_spgemm_compute_checked(p->descr, a, b, &p->c, p->workspace, p->bytes));
+    if (p->values_only) require(rvsp_spgemm_compute_values_checked(p->descr, a, b, &p->c, p->workspace, p->bytes));
+    else require(rvsp_spgemm_compute_checked(p->descr, a, b, &p->c, p->workspace, p->bytes));
 #else
     require(rvsp_spgemm_compute(p->descr, a, b, &p->c, p->workspace));
 #endif
@@ -168,7 +173,10 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--seed")) seed = (uint32_t)positive(argv[++i]);
         else { fprintf(stderr, "unknown option: %s\n", argv[i]); return 2; }
     }
-    if (strcmp(mode, "numeric") && strcmp(mode, "end-to-end")) return 2;
+    if (strcmp(mode, "numeric") && strcmp(mode, "values") && strcmp(mode, "end-to-end")) return 2;
+#ifdef RVSP_BENCH_BASELINE
+    if (!strcmp(mode, "values")) { fprintf(stderr, "SKIP baseline has no explicit values-only binding API\n"); return 77; }
+#endif
     int id = -1;
     for (size_t i = 0; i < sizeof(algorithms) / sizeof(algorithms[0]); ++i)
         if (!strcmp(name, algorithms[i].name)) id = algorithms[i].id;
@@ -189,7 +197,7 @@ int main(int argc, char **argv)
     rng = seed;
     rvsp_csr_matrix_t a = generate(m, k, da, family, 0), b = generate(k, n, db, family, 1), reference;
     require(rvsp_spgemm_csr(&a, &b, &reference, NULL));
-    plan p = prepare(&a, &b, id, threads); compute(&p, &a, &b); validate(&p.c, &reference);
+    plan p = prepare(&a, &b, id, threads, !strcmp(mode, "values")); compute(&p, &a, &b); validate(&p.c, &reference);
     int64_t *ops = allocate((size_t)m, sizeof(int64_t));
     require(rvsp_spgemm_get_op_counts(p.descr, ops, m));
     int64_t products = 0; for (int32_t r = 0; r < m; ++r) products += ops[r]; free(ops);
@@ -202,14 +210,14 @@ int main(int argc, char **argv)
     if (header) puts("case,algorithm,selected,dtype,threads,rows,k,cols,nnz_a,nnz_b,nnz_c,products,analysis_s,workspace_bytes,retained_payload_bytes,mode,batch,run,time_s,correct");
     for (int run = -warmup; run < runs; ++run) {
         double elapsed = 0;
-        if (!strcmp(mode, "numeric")) {
+        if (strcmp(mode, "end-to-end")) {
             double start = now();
             for (int repeat = 0; repeat < batch; ++repeat) compute(&p, &a, &b);
             elapsed = now() - start;
         } else {
             for (int repeat = 0; repeat < batch; ++repeat) {
                 double start = now();
-                plan single = prepare(&a, &b, id, threads); compute(&single, &a, &b);
+                plan single = prepare(&a, &b, id, threads, 0); compute(&single, &a, &b);
                 double computed = now();
                 validate(&single.c, &reference); /* Every new allocation checked, untimed. */
                 double validated = now();

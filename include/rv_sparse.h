@@ -152,6 +152,16 @@ extern "C"
         const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B,
         rvsp_csr_matrix_t *C, void *workspace, size_t workspace_bytes);
 
+    /* Optional values-only execution for stable output storage. Binding copies
+     * the analyzed structure once. Keep row_ptr/col_idx contents and lifetime
+     * unchanged until rebind/invalidate/reanalysis; values storage may change.
+     * compute_values_checked never writes row_ptr or col_idx, which may be
+     * made read-only. It rejects unbound/replaced index buffers. */
+    rvsp_status_t rvsp_spgemm_bind_output(rvsp_spgemm_descr_t descr, rvsp_csr_matrix_t *C);
+    rvsp_status_t rvsp_spgemm_compute_values_checked(rvsp_spgemm_descr_t descr,
+        const rvsp_csr_matrix_t *A, const rvsp_csr_matrix_t *B,
+        rvsp_csr_matrix_t *C, void *workspace, size_t workspace_bytes);
+
     /*
     * Returns the intermediate product count for each output row.
     *

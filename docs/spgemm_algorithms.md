@@ -15,7 +15,7 @@ Gustavson accumulation performs O(P + Z) numeric work using O(N) scratch.
 Dense markers determine row unions, followed by insertion/radix sorting.
 Scalar and each vector strategy remain independently selectable. The descriptor
 retains sorted columns during analysis, reuses count scratch for sorting, and
-copies the structure to each output without repeating symbolic work. Numeric
+copies the structure to each ordinary compute output without repeating symbolic work. Numeric
 scratch is now exactly 4*max(N,1) bytes; mark/sort buffers belong only to analysis.
 Initialization touches at most min(Z,N) entries (with repeated union columns
 allowed) instead of always sweeping N. Raw historical entry points retain
@@ -64,6 +64,25 @@ The plan owns sorted output columns and per-row product counts; values can
 change without repeated symbolic analysis. Changing input indices requires
 new work estimation. A descriptor and its workspace are not concurrently
 reentrant; independent descriptors and workspaces are safe to use concurrently.
+
+## Bound output and values-only execution
+
+`rvsp_spgemm_bind_output` copies the analyzed structure once into caller storage.
+`rvsp_spgemm_compute_values_checked` then updates numerical values, omitting the
+O(rows + Z) index copy. It supports every executor and FP32/FP64. Ordinary
+compute keeps its unconditional structure refresh for recycled output buffers.
+
+While bound, index buffers and their contents/lifetime must stay unchanged.
+Values storage may change. Replaced index pointers, invalidation and new work
+estimation require rebinding. Binding identity and normal shape/dtype/scratch
+bounds are checked without rescanning indices in the hot path. Rebind after
+recycling a buffer even if an allocator returns the same address. Output arrays
+must not overlap operands or scratch.
+
+Linux tests make bound row/column pages read-only with mprotect and execute all
+available kernels repeatedly. Coverage includes unbound/replaced buffers,
+reanalysis, invalidation, changed input values and FP64 reuse. Timing of this
+option is recorded separately from ordinary compute.
 
 Tests include hand-computed cases, randomized dense-reference products, empty
 shapes/rows, long irregular tails, repeated contributions, cancellation,

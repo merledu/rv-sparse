@@ -24,6 +24,10 @@ Output directories must be new; raw evidence is never silently overwritten.
 * `numeric`: reusable descriptor, caller-owned output/scratch, structure copy,
   numeric initialization/execution and argument checks. No analysis/allocation.
   Each timed sample is a batch, with validation after the batch, outside timing.
+* `values`: output binding outside timing, then checked values-only execution.
+  It omits index copies and requires stable immutable output indices. This API
+  is unavailable in the original revision. Keep it separate from `numeric`;
+  comparisons across these modes perform different API work.
 * `end-to-end`: create/set algorithm, analyze, allocate, execute and release.
   Every fresh result is validated between the timed compute and release segments.
   This uses four clock reads per operation; numeric uses two per batch. Compare
