@@ -43,6 +43,10 @@ static const rvsp_kernel_entry_t kernels[] = {
       RVSP_DTYPE_FP32, "scalar", "row-local heap or hash", 0, THREADS}, NULL, rvsp_row_auto_numeric_f32, rvsp_row_auto_workspace},
     {{RVSP_SPGEMM_ALGO_HASH_MIX, "scalar_hash_mix_f32", "SpGEMM", RVSP_FORMAT_CSR,
       RVSP_DTYPE_FP32, "scalar", "open-addressed hash / avalanche buckets", 0, THREADS}, NULL, rvsp_hash_mix_numeric_f32, rvsp_hash_workspace},
+    {{RVSP_SPGEMM_ALGO_WINDOW, "scalar_window_f32", "SpGEMM", RVSP_FORMAT_CSR,
+      RVSP_DTYPE_FP32, "scalar", "4096-column local SPA / monotone cursors", 0, THREADS}, NULL, rvsp_window_numeric_f32, rvsp_window_workspace},
+    {{RVSP_SPGEMM_ALGO_WINDOW_RVV, "rvv_window_f32", "SpGEMM", RVSP_FORMAT_CSR,
+      RVSP_DTYPE_FP32, "rv64gcv", "4096-column local SPA / RVV m1", 1, THREADS}, NULL, RVV_FN(rvsp_window_rvv_numeric_f32), rvsp_window_workspace},
 };
 
 size_t rvsp_spgemm_kernel_count(void)

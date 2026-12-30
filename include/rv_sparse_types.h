@@ -108,7 +108,9 @@ extern "C"
         RVSP_SPGEMM_ALGO_AUTO = 9,
         RVSP_SPGEMM_ALGO_HASH_F64 = 10,
         RVSP_SPGEMM_ALGO_ROW_AUTO = 11,
-        RVSP_SPGEMM_ALGO_HASH_MIX = 12
+        RVSP_SPGEMM_ALGO_HASH_MIX = 12,
+        RVSP_SPGEMM_ALGO_WINDOW = 13,
+        RVSP_SPGEMM_ALGO_WINDOW_RVV = 14
     } rvsp_spgemm_algo_t;
 
     typedef struct

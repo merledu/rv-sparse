@@ -2,6 +2,21 @@
  * SPDX-License-Identifier: GPL-3.0-only
  * Registry-owned workspace contracts. New sparse executors must supply one. */
 #include "kernel_registry.h"
+rvsp_status_t rvsp_window_workspace(const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b,
+    const int32_t *crp, int32_t max_row, size_t *bytes, size_t *capacity)
+{
+    (void)crp; (void)max_row;
+    size_t fan = 0;
+    for (int32_t r = 0; r < a->rows; ++r) {
+        size_t n = (size_t)(a->row_ptr[r + 1] - a->row_ptr[r]);
+        if (n > fan) fan = n;
+    }
+    *capacity = b->cols > 0 && b->cols < 4096 ? (size_t)b->cols : 4096;
+    if (fan > (size_t)PTRDIFF_MAX / sizeof(int32_t) - *capacity)
+        return RVSP_ERROR_INDEX_OVERFLOW;
+    *bytes = (*capacity + fan) * sizeof(int32_t);
+    return RVSP_SUCCESS;
+}
 rvsp_status_t rvsp_hash_workspace(const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b,
     const int32_t *crp, int32_t max_row, size_t *bytes, size_t *capacity)
 {

@@ -44,4 +44,10 @@ void rvsp_row_auto_numeric_f32(const rvsp_csr_matrix_t *A,
     const rvsp_csr_matrix_t *B, rvsp_csr_matrix_t *C, void *workspace, size_t capacity);
 
 const rvsp_kernel_entry_t *rvsp_kernel_find(rvsp_spgemm_algo_t algo);
+rvsp_status_t rvsp_window_workspace(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
+    const int32_t *, int32_t, size_t *, size_t *);
+void rvsp_window_numeric_f32(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
+    rvsp_csr_matrix_t *, void *, size_t);
+void rvsp_window_rvv_numeric_f32(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
+    rvsp_csr_matrix_t *, void *, size_t);
 #endif

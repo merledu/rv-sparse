@@ -109,6 +109,7 @@ VECTOR_SRCS := \
 	$(SPGEMM_DIR)/accum_vla_m1_f32.c \
 	$(SPGEMM_DIR)/accum_vla_m2_f32.c \
 	$(SPGEMM_DIR)/accum_vla_m4_f32.c \
+	$(SPGEMM_DIR)/accum_window_rvv_f32.c \
 	$(SRC_DIR)/kernels/level2/csr_rvv_f32.c \
 	$(SRC_DIR)/kernels/level2/csr_rvv_f64.c
 

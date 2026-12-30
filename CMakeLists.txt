@@ -13,6 +13,7 @@ file(GLOB_RECURSE RVSP_SOURCES CONFIGURE_DEPENDS src/*.c)
 file(GLOB RVSP_VECTOR_SOURCES CONFIGURE_DEPENDS
      src/kernels/spgemm/accum_rvv*.c src/kernels/spgemm/accum_contig*.c
      src/kernels/spgemm/accum_adaptive*.c src/kernels/spgemm/accum_vla*.c
+     src/kernels/spgemm/accum_window_rvv*.c
      src/kernels/level2/*_rvv*.c)
 list(REMOVE_ITEM RVSP_SOURCES ${RVSP_VECTOR_SOURCES})
 add_library(rvsparse STATIC ${RVSP_SOURCES})
