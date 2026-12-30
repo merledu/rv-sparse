@@ -148,9 +148,8 @@ extern "C"
                                             int32_t n);
 
     /*
-    * Invalidates the cached output structure while retaining the analysis.
-    *
-    * The next compute() repopulates C's column indices.
+    * Compatibility hook. The plan retains the canonical structure and every
+    * compute() repopulates C's indices, including recycled output buffers.
     */
     void rvsp_spgemm_invalidate_structure(rvsp_spgemm_descr_t descr);
 

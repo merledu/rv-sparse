@@ -71,6 +71,8 @@ static void run(const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b,
                 }
         }
         CHECK(p == c.nnz);
+        /* Recycled output memory at the same address must be repopulated. */
+        memset(c.col_idx, 0xa5, alloc * sizeof(int32_t));
         rvsp_spgemm_invalidate_structure(d);
     }
     rvsp_csr_destroy(&c); free(ws); free(ref); free(seen);

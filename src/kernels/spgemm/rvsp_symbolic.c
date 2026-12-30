@@ -68,7 +68,7 @@ rvsp_status_t rvsp_symbolic_count(
 
         if (total_nnz > INT32_MAX)
         {
-            return RVSP_ERROR_ALLOCATION_FAILED;
+            return RVSP_ERROR_INDEX_OVERFLOW;
         }
     }
 

@@ -9,7 +9,13 @@ cancellation retains an output entry. All inputs are canonical CSR.
 
 Gustavson accumulation performs O(P + Z) numeric work using O(N) scratch.
 Dense markers determine row unions, followed by insertion/radix sorting.
-Scalar and each vector strategy remain independently selectable. Numeric
+Scalar and each vector strategy remain independently selectable. The descriptor
+retains sorted columns during analysis, reuses count scratch for sorting, and
+copies the structure to each output without repeating symbolic work. Numeric
+scratch is now exactly 4*max(N,1) bytes; mark/sort buffers belong only to analysis.
+Initialization touches at most min(Z,N) entries (with repeated union columns
+allowed) instead of always sweeping N. Raw historical entry points retain
+their original three-phase workspace contract. Numeric
 execution uses caller scratch and performs no allocation. Existing raw kernel
 entry points remain available for historical benchmarks.
 

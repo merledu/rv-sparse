@@ -24,12 +24,9 @@ struct rvsp_spgemm_descr
 
     /* Structure computed during work_estimation. */
     int32_t *c_row_ptr;
-    int32_t *c_col_idx; /* Sparse symbolic paths retain the complete structure. */
+    int32_t *c_col_idx; /* Complete canonical output structure, owned by plan. */
     int32_t c_nnz;
     int64_t *op_counts;
-
-    /* The C->col_idx the most recent fill wrote into, for reuse detection. */
-    const int32_t *filled_into;
 
     /* Input dimensions captured at estimation, checked again at compute. */
     int32_t a_rows, a_cols, a_nnz;
@@ -123,14 +120,11 @@ rvsp_status_t rvsp_spgemm_set_algo(rvsp_spgemm_descr_t descr,
     return RVSP_SUCCESS;
 }
 
-/* Marks the cached column structure stale, forcing the next compute to refill.
- * Call this when the output's col_idx storage is replaced. */
+/* Compatibility hook: every compute now copies the retained structure, so
+ * replaced/recycled output buffers need no address-based lifetime tracking. */
 void rvsp_spgemm_invalidate_structure(rvsp_spgemm_descr_t descr)
 {
-    if (descr != NULL)
-    {
-        descr->filled_into = NULL;
-    }
+    (void)descr;
 }
 
 static rvsp_status_t check_operand(const rvsp_csr_matrix_t *M)
@@ -208,7 +202,6 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->c_row_ptr = NULL;
     descr->c_col_idx = NULL;
     descr->op_counts = NULL;
-    descr->filled_into = NULL;
     descr->estimated = 0;
     descr->c_nnz = 0;
 
@@ -234,6 +227,10 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
         descr->c_nnz = descr->c_row_ptr[A->rows];
         goto capture_dimensions;
     }
+
+    if ((size_t)B->cols > (SIZE_MAX - 256) / 5 ||
+        (size_t)A->rows + 1 > SIZE_MAX / sizeof(int64_t))
+        return RVSP_ERROR_INDEX_OVERFLOW;
 
     void *count_ws = malloc(rvsp_count_ws_bytes(B->cols));
     int32_t *c_row_ptr =
@@ -264,19 +261,30 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
                                  op_counts,
                                  &total_nnz);
 
-    free(count_ws);
-
     if (status != RVSP_SUCCESS)
     {
+        free(count_ws);
         free(c_row_ptr);
         free(op_counts);
         return status;
     }
 
+    int32_t *c_col_idx = malloc((size_t)(total_nnz > 0 ? total_nnz : 1) * sizeof(int32_t));
+    if (!c_col_idx) {
+        free(count_ws); free(c_row_ptr); free(op_counts);
+        return RVSP_ERROR_ALLOCATION_FAILED;
+    }
+    /* count's touched array becomes radix-sort scratch after markers are
+     * cleared. No second symbolic workspace or numeric-time fill is needed. */
+    rvsp_symbolic_fill(A->rows, B->cols, A->row_ptr, A->col_idx,
+        B->row_ptr, B->col_idx, ws.mark, ws.touched, c_row_ptr, c_col_idx);
+    free(count_ws);
+
     descr->c_row_ptr = c_row_ptr;
+    descr->c_col_idx = c_col_idx;
     descr->op_counts = op_counts;
     descr->c_nnz = (int32_t)total_nnz;
-    descr->workspace_bytes = rvsp_compute_ws_bytes(B->cols);
+    descr->workspace_bytes = (size_t)(B->cols > 0 ? B->cols : 1) * sizeof(float);
 
 capture_dimensions:
     descr->a_rows = A->rows;
@@ -374,33 +382,25 @@ rvsp_status_t rvsp_spgemm_compute(rvsp_spgemm_descr_t descr,
     }
     const rvsp_numeric_fn numeric = numeric_for(descr->algo);
 
-    rvsp_ws_t ws;
-    rvsp_compute_ws_bind(&ws, workspace, descr->b_cols);
-
     memcpy(C->row_ptr, descr->c_row_ptr,
            ((size_t)descr->a_rows + 1) * sizeof(int32_t));
+    if (descr->c_nnz > 0)
+        memcpy(C->col_idx, descr->c_col_idx, (size_t)descr->c_nnz * sizeof(int32_t));
 
-    /* Skip the fill when this same output buffer already holds the structure.
-     * The caller signals a replaced buffer via rvsp_spgemm_invalidate_structure. */
-    if (descr->c_nnz > 0 && descr->filled_into != C->col_idx)
-    {
-        memset(ws.mark, 0, (size_t)descr->b_cols * sizeof(uint8_t));
-
-        rvsp_symbolic_fill(descr->a_rows, descr->b_cols,
-                           A->row_ptr, A->col_idx,
-                           B->row_ptr, B->col_idx,
-                           ws.mark, ws.scratch,
-                           descr->c_row_ptr, C->col_idx);
-
-        descr->filled_into = C->col_idx;
+    float *acc = workspace;
+    /* Initialize only the union of touched columns for hypersparse outputs.
+     * The preserved numeric drivers drain and clear these columns per row. */
+    if (descr->c_nnz < descr->b_cols) {
+        for (int32_t p = 0; p < descr->c_nnz; ++p)
+            acc[descr->c_col_idx[p]] = 0.0f;
+    } else {
+        memset(acc, 0, (size_t)descr->b_cols * sizeof(float));
     }
-
-    memset(ws.acc, 0, (size_t)descr->b_cols * sizeof(float));
 
     numeric(descr->a_rows,
             A->row_ptr, A->col_idx, (const float *)A->values,
             B->row_ptr, B->col_idx, (const float *)B->values,
-            ws.acc,
+            acc,
             descr->c_row_ptr, C->col_idx, (float *)C->values);
 
     C->nnz = descr->c_nnz;
