@@ -265,23 +265,41 @@ struct CSR assemble_csr_matrix(const char *filePath) {
 
   // -- step 6: prefix sum over row_count to build row_ptr --
   matrix.row_ptr = vector_create_int();
-
-  vector_add_int(matrix.row_ptr, 0);
+  if (matrix.row_ptr == NULL || vector_add_int(matrix.row_ptr, 0) != 0) {
+    fprintf(stderr, "assemble_csr_matrix: out of memory building row_ptr\n");
+    free(row_count);
+    free(coo_row);
+    free(coo_col);
+    free(coo_val);
+    vector_free(matrix.row_ptr);
+    matrix.row_ptr = NULL;
+    return matrix;
+  }
 
   for (int i = 0; i < M; i++) {
     int prev = ((int *)matrix.row_ptr->data)[i];
-    vector_add_int(matrix.row_ptr, prev + row_count[i]);
+    if (vector_add_int(matrix.row_ptr, prev + row_count[i]) != 0) {
+      fprintf(stderr, "assemble_csr_matrix: out of memory building row_ptr\n");
+      free(row_count);
+      free(coo_row);
+      free(coo_col);
+      free(coo_val);
+      vector_free(matrix.row_ptr);
+      matrix.row_ptr = NULL;
+      return matrix;
+    }
   }
   free(row_count);
 
   // -- step 7: scatter COO entries into col_ind / val using a cursor array --
-  // cursor[i] starts at row_ptr[i] and advances as we fill row i.
-  int *cursor = (int *)malloc(M * sizeof(int));
+  int *cursor = (int *)malloc((size_t)M * sizeof(int));
   if (!cursor) {
     fprintf(stderr, "assemble_csr_matrix: out of memory building cursor\n");
     free(coo_row);
     free(coo_col);
     free(coo_val);
+    vector_free(matrix.row_ptr);
+    matrix.row_ptr = NULL;
     return matrix;
   }
 
@@ -289,13 +307,40 @@ struct CSR assemble_csr_matrix(const char *filePath) {
     cursor[i] = ((int *)matrix.row_ptr->data)[i];
   }
 
-  // pre-populate col_ind and val with placeholders so we can write by index
   matrix.col_ind = vector_create_int();
   matrix.val = vector_create_float();
 
+  if (matrix.col_ind == NULL || matrix.val == NULL) {
+    fprintf(stderr, "assemble_csr_matrix: out of memory creating output vectors\n");
+    free(cursor);
+    free(coo_row);
+    free(coo_col);
+    free(coo_val);
+    vector_free(matrix.row_ptr);
+    vector_free(matrix.col_ind);
+    vector_free(matrix.val);
+    matrix.row_ptr = NULL;
+    matrix.col_ind = NULL;
+    matrix.val = NULL;
+    return matrix;
+  }
+
   for (int k = 0; k < nnz; k++) {
-    vector_add_int(matrix.col_ind, 0);
-    vector_add_float(matrix.val, 0.0f);
+    if (vector_add_int(matrix.col_ind, 0) != 0 ||
+        vector_add_float(matrix.val, 0.0f) != 0) {
+      fprintf(stderr, "assemble_csr_matrix: out of memory building output vectors\n");
+      free(cursor);
+      free(coo_row);
+      free(coo_col);
+      free(coo_val);
+      vector_free(matrix.row_ptr);
+      vector_free(matrix.col_ind);
+      vector_free(matrix.val);
+      matrix.row_ptr = NULL;
+      matrix.col_ind = NULL;
+      matrix.val = NULL;
+      return matrix;
+    }
   }
 
   for (int k = 0; k < nnz; k++) {
