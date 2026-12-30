@@ -290,14 +290,16 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->estimated = 0;
     descr->c_nnz = 0;
 
-    if (descr->selected_algo == RVSP_SPGEMM_ALGO_HASH ||
-        descr->selected_algo == RVSP_SPGEMM_ALGO_HASH_F64 || descr->selected_algo == RVSP_SPGEMM_ALGO_HEAP) {
+    if (rvsp_kernel_find(descr->selected_algo)->sparse_numeric) {
         int32_t max_row = 0;
         status = rvsp_merge_symbolic(A, B, &descr->c_row_ptr,
             &descr->c_col_idx, &descr->op_counts, &max_row);
         if (status != RVSP_SUCCESS)
             return status;
-        if (descr->selected_algo != RVSP_SPGEMM_ALGO_HEAP) {
+        if (descr->selected_algo == RVSP_SPGEMM_ALGO_ROW_AUTO) {
+            descr->sparse_capacity = 0;
+            descr->workspace_bytes = rvsp_row_auto_workspace_bytes(A, descr->c_row_ptr);
+        } else if (descr->selected_algo != RVSP_SPGEMM_ALGO_HEAP) {
             descr->sparse_capacity = rvsp_hash_capacity(max_row);
             size_t element = sizeof(int32_t) + (A->dtype == RVSP_DTYPE_FP64 ? sizeof(double) : sizeof(float));
             if (descr->sparse_capacity > SIZE_MAX / element)

@@ -33,6 +33,9 @@ void rvsp_hash_numeric_f64(const rvsp_csr_matrix_t *A,
 size_t rvsp_heap_workspace_bytes(int32_t max_fan);
 void rvsp_heap_numeric_f32(const rvsp_csr_matrix_t *A,
     const rvsp_csr_matrix_t *B, rvsp_csr_matrix_t *C, void *workspace, size_t capacity);
+size_t rvsp_row_auto_workspace_bytes(const rvsp_csr_matrix_t *A, const int32_t *c_row_ptr);
+void rvsp_row_auto_numeric_f32(const rvsp_csr_matrix_t *A,
+    const rvsp_csr_matrix_t *B, rvsp_csr_matrix_t *C, void *workspace, size_t capacity);
 
 const rvsp_kernel_entry_t *rvsp_kernel_find(rvsp_spgemm_algo_t algo);
 #endif

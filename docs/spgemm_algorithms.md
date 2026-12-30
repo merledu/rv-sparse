@@ -45,6 +45,17 @@ bytes, with no dense array, probing, clearing sweep or final sort. FP32 is
 supported on any scalar C11 host. It trades extra comparisons for very low
 scratch use and is especially relevant for small fan-in and very wide output.
 
+## Row-local heap/hash (ID 11)
+
+Rows with A fan-in <= 4 use heap merging; other rows use hash with capacity
+based on their exact output nnz. The inspector reserves the maximum chosen
+row scratch, rather than summing both strategies or allocating by B.cols.
+Numeric execution reuses that storage for each row and never allocates.
+The threshold is deterministic and exposed as a separate research algorithm;
+DEFAULT and the existing global AUTO policy are preserved. Complexity follows
+the selected algorithm per row. This scalar FP32 experiment needs native
+workload measurements before any automatic policy change.
+
 The plan owns sorted output columns and per-row product counts; values can
 change without repeated symbolic analysis. Changing input indices requires
 new work estimation. A descriptor and its workspace are not concurrently
