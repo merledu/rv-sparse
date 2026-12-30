@@ -77,7 +77,10 @@ instructions in scalar/dispatcher objects and requires representative indexed,
 wide-offset, FMA and reduction instructions in isolated vector objects.
 
 CI covers GCC/Clang, debug sanitizers, release, OpenMP and these functional
-RVV configurations. Allocation fault injection runs on CMake Linux through
+RVV configurations with both GCC and Clang cross compilers. Clang's path-sensitive
+analyzer checks every core/format translation unit with diagnostics treated as
+errors. Run it independently with `python3 tools/static_check.py --compiler clang`.
+Allocation fault injection runs on CMake Linux through
 GNU ld wrappers for malloc/calloc/realloc. Tested paths include descriptor
 analysis, modern/legacy one-shot multiplication, forward/reverse conversions,
 and SELL validation, with cleanup checked under ASan/UBSan. Unsupported environments report
