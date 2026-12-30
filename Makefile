@@ -174,6 +174,7 @@ EXAMPLE_BINS := $(patsubst $(EXAMPLE_DIR)/%.c,$(BIN_DIR)/examples/%,$(EXAMPLE_SR
 # ------------------------------------------------------------------------------
 
 .PHONY: all dirs clean test check examples run-examples print-config FORCE
+.PHONY: bench
 
 all: dirs $(STATIC_LIB) $(TOOLS_OBJS) $(TEST_BINS) $(EXAMPLE_BINS)
 
@@ -181,6 +182,7 @@ dirs:
 	@mkdir -p $(OBJ_DIR) $(BIN_DIR) $(LIB_DIR)
 	@mkdir -p $(BIN_DIR)/test
 	@mkdir -p $(BIN_DIR)/examples
+	@mkdir -p $(BIN_DIR)/bench
 	@mkdir -p $(dir $(OBJS))
 	@mkdir -p $(dir $(TOOLS_OBJS))
 
@@ -228,6 +230,11 @@ test: all
 	@echo ""
 
 check: test
+
+bench: $(BIN_DIR)/bench/spgemm_bench
+
+$(BIN_DIR)/bench/spgemm_bench: bench/spgemm_bench.c $(STATIC_LIB) | dirs
+	@$(CC) $(BASE_CFLAGS) $< -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
 
 examples: all
 

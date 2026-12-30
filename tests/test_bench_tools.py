@@ -1,0 +1,39 @@
+# Copyright (C) 2026 rv-sparse contributors
+# SPDX-License-Identifier: GPL-3.0-only
+import sys
+from pathlib import Path
+import unittest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
+from summarize_suite import summarize
+
+
+def sample(algorithm, time, block=0, **updates):
+    row = dict(binary_label="current", case="tiny", algorithm=algorithm, mode="numeric", threads="1",
+               matrix_seed="42", batch="2", rows="1", k="1", cols="1", nnz_a="1", nnz_b="1",
+               nnz_c="1", products="1", time_s=str(time), correct="1", block=str(block),
+               workspace_bytes="4", retained_payload_bytes="16", analysis_s="0.1", selected=algorithm, dtype="f32")
+    row.update(updates)
+    return row
+
+
+class BenchmarkAnalysis(unittest.TestCase):
+    def test_known_speedup(self):
+        rows = [sample(a, t, b) for b in range(3) for a, t in [("scalar", 2), ("hash", 1)]]
+        result = {r["algorithm"]: r for r in summarize(rows, replicates=100)}
+        self.assertEqual(result["hash"]["speedup"], 2)
+        self.assertEqual(result["hash"]["speedup_ci95_low"], 2)
+        self.assertEqual(result["scalar"]["speedup_ci95_high"], 1)
+
+    def test_invalid_samples_and_mismatched_work(self):
+        for row in [sample("scalar", 0), sample("scalar", float("nan")), sample("scalar", 1, correct="0")]:
+            with self.assertRaises(ValueError): summarize([row], replicates=100)
+        with self.assertRaises(ValueError):
+            summarize([sample("scalar", 2), sample("hash", 1, products="2")], replicates=100)
+
+    def test_never_mix_threads(self):
+        rows = [sample("scalar", 2), sample("hash", 1, threads="4")]
+        result = {r["algorithm"]: r for r in summarize(rows, replicates=100)}
+        self.assertEqual(result["hash"]["speedup"], "")
+
+
+if __name__ == "__main__": unittest.main()

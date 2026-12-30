@@ -1,0 +1,218 @@
+/* Copyright (C) 2026 rv-sparse contributors
+ * SPDX-License-Identifier: GPL-3.0-only
+ * Portable, checked inspector/executor benchmark. See PERFORMANCE.md. */
+#define _POSIX_C_SOURCE 200809L
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include "rv_sparse.h"
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+typedef struct { const char *name; int id; } algorithm;
+static const algorithm algorithms[] = {
+    {"scalar", 0}, {"rvv", 1}, {"contig", 2}, {"adaptive", 3},
+    {"vla-m1", 4}, {"vla-m2", 5}, {"vla-m4", 6}, {"hash", 7},
+    {"heap", 8}, {"auto", 9}, {"row-auto", 11}
+};
+typedef struct { rvsp_spgemm_descr_t descr; rvsp_csr_matrix_t c;
+    void *workspace; size_t bytes; double analysis_s; } plan;
+static volatile double result_sink;
+static uint32_t rng;
+static uint32_t next_random(void) { rng = rng * UINT32_C(1664525) + UINT32_C(1013904223); return rng; }
+static double now(void)
+{
+#ifdef _WIN32
+    LARGE_INTEGER t, f; QueryPerformanceCounter(&t); QueryPerformanceFrequency(&f);
+    return (double)t.QuadPart / (double)f.QuadPart;
+#else
+    struct timespec t; if (clock_gettime(CLOCK_MONOTONIC, &t)) exit(1);
+    return (double)t.tv_sec + (double)t.tv_nsec * 1e-9;
+#endif
+}
+static void require(rvsp_status_t status)
+{
+    if (status != RVSP_SUCCESS) {
+        fprintf(stderr, "benchmark: %s\n", rvsp_status_to_string(status)); exit(1);
+    }
+}
+static void *allocate(size_t n, size_t size)
+{
+    if (n > SIZE_MAX / size) exit(1);
+    void *p = malloc((n ? n : 1) * size);
+    if (!p) { fprintf(stderr, "benchmark: allocation failed\n"); exit(1); }
+    return p;
+}
+static int cmp_i32(const void *a, const void *b)
+{
+    int32_t x = *(const int32_t *)a, y = *(const int32_t *)b;
+    return (x > y) - (x < y);
+}
+static rvsp_csr_matrix_t generate(int32_t rows, int32_t cols, int degree,
+                                const char *family, int is_b)
+{
+    int32_t *length = allocate((size_t)rows, sizeof(int32_t));
+    size_t nnz = 0;
+    for (int32_t r = 0; r < rows; ++r) {
+        int n = degree;
+        if (!strcmp(family, "longtail")) n = r == 0 ? (is_b ? cols / 4 : cols) : 1 + r % (is_b ? 32 : 8);
+        if (n > cols) n = cols;
+        length[r] = n; nnz += (size_t)n;
+    }
+    if (nnz > INT32_MAX) exit(1);
+    rvsp_csr_matrix_t a = {rows, cols, (int32_t)nnz,
+        allocate((size_t)rows + 1, sizeof(int32_t)), allocate(nnz, sizeof(int32_t)),
+        allocate(nnz, sizeof(float)), RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 1};
+    int32_t at = 0; a.row_ptr[0] = 0;
+    for (int32_t r = 0; r < rows; ++r) {
+        int n = length[r]; int32_t *out = a.col_idx + at;
+        for (int j = 0; j < n; ++j) {
+            int32_t col;
+            if (!strcmp(family, "banded")) col = (r + j - n / 2 + cols) % cols;
+            else if (!strcmp(family, "blocks")) col = ((r / 8) * (is_b ? 16 : 8) + j) % cols;
+            else if (is_b && !strcmp(family, "collision")) col = j * 1024;
+            else {
+                int duplicate;
+                do {
+                    col = (int32_t)(next_random() % (uint32_t)cols); duplicate = 0;
+                    for (int k = 0; k < j; ++k) if (out[k] == col) duplicate = 1;
+                } while (duplicate);
+            }
+            out[j] = col;
+        }
+        qsort(out, (size_t)n, sizeof(int32_t), cmp_i32);
+        for (int j = 0; j < n; ++j) ((float *)a.values)[at + j] = ((int)(next_random() % 7) - 3) * 0.125f;
+        at += n; a.row_ptr[r + 1] = at;
+    }
+    free(length); return a;
+}
+static plan prepare(const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b, int id, int threads)
+{
+    plan p; memset(&p, 0, sizeof(p));
+    require(rvsp_spgemm_descr_create(&p.descr));
+    require(rvsp_spgemm_set_algo(p.descr, (rvsp_spgemm_algo_t)id));
+#ifndef RVSP_BENCH_BASELINE
+    require(rvsp_spgemm_set_threads(p.descr, threads));
+#else
+    if (threads != 1) exit(77);
+#endif
+    int32_t nnz;
+    double start = now();
+    require(rvsp_spgemm_work_estimation(p.descr, a, b, &p.bytes, &nnz));
+    p.analysis_s = now() - start;
+    p.c = (rvsp_csr_matrix_t){a->rows, b->cols, nnz,
+        allocate((size_t)a->rows + 1, sizeof(int32_t)), allocate((size_t)nnz, sizeof(int32_t)),
+        allocate((size_t)nnz, sizeof(float)), RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 1};
+    p.workspace = allocate(p.bytes, 1); return p;
+}
+static void compute(plan *p, const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b)
+{
+#ifndef RVSP_BENCH_BASELINE
+    require(rvsp_spgemm_compute_checked(p->descr, a, b, &p->c, p->workspace, p->bytes));
+#else
+    require(rvsp_spgemm_compute(p->descr, a, b, &p->c, p->workspace));
+#endif
+    if (p->c.nnz) result_sink += ((float *)p->c.values)[p->c.nnz - 1];
+}
+static void release(plan *p)
+{
+    rvsp_spgemm_descr_destroy(p->descr); rvsp_csr_destroy(&p->c); free(p->workspace);
+}
+static void validate(const rvsp_csr_matrix_t *c, const rvsp_csr_matrix_t *reference)
+{
+    if (c->nnz != reference->nnz || memcmp(c->row_ptr, reference->row_ptr, ((size_t)c->rows + 1) * sizeof(int32_t)) ||
+        memcmp(c->col_idx, reference->col_idx, (size_t)c->nnz * sizeof(int32_t))) {
+        fprintf(stderr, "benchmark: STRUCTURE MISMATCH\n"); exit(1);
+    }
+    for (int32_t p = 0; p < c->nnz; ++p) {
+        float got = ((float *)c->values)[p], expected = ((float *)reference->values)[p];
+        if (!isfinite(got) || fabsf(got - expected) > 1e-5f + 2e-4f * fabsf(expected)) {
+            fprintf(stderr, "benchmark: VALUE MISMATCH\n"); exit(1);
+        }
+    }
+}
+static int positive(const char *s)
+{
+    char *end; long n = strtol(s, &end, 10);
+    if (!*s || *end || n < 1 || n > 1000000) { fprintf(stderr, "invalid positive argument: %s\n", s); exit(2); }
+    return (int)n;
+}
+int main(int argc, char **argv)
+{
+    const char *family = "uniform", *name = "scalar", *mode = "numeric";
+    int runs = 15, warmup = 3, batch = 20, threads = 1, header = 0;
+    uint32_t seed = 42;
+    for (int i = 1; i < argc; ++i) {
+        if (!strcmp(argv[i], "--header")) header = 1;
+        else if (i + 1 >= argc) return 2;
+        else if (!strcmp(argv[i], "--case")) family = argv[++i];
+        else if (!strcmp(argv[i], "--algorithm")) name = argv[++i];
+        else if (!strcmp(argv[i], "--mode")) mode = argv[++i];
+        else if (!strcmp(argv[i], "--runs")) runs = positive(argv[++i]);
+        else if (!strcmp(argv[i], "--warmup")) warmup = positive(argv[++i]);
+        else if (!strcmp(argv[i], "--batch")) batch = positive(argv[++i]);
+        else if (!strcmp(argv[i], "--threads")) threads = positive(argv[++i]);
+        else if (!strcmp(argv[i], "--seed")) seed = (uint32_t)positive(argv[++i]);
+        else { fprintf(stderr, "unknown option: %s\n", argv[i]); return 2; }
+    }
+    if (strcmp(mode, "numeric") && strcmp(mode, "end-to-end")) return 2;
+    int id = -1;
+    for (size_t i = 0; i < sizeof(algorithms) / sizeof(algorithms[0]); ++i)
+        if (!strcmp(name, algorithms[i].name)) id = algorithms[i].id;
+    if (id < 0) return 2;
+    rvsp_spgemm_descr_t probe; require(rvsp_spgemm_descr_create(&probe));
+    rvsp_status_t available = rvsp_spgemm_set_algo(probe, (rvsp_spgemm_algo_t)id);
+    rvsp_spgemm_descr_destroy(probe);
+    if (available == RVSP_ERROR_UNSUPPORTED_BACKEND) { fprintf(stderr, "SKIP %s unavailable\n", name); return 77; }
+    require(available);
+    int32_t m = 256, k = 256, n = 4096; int da = 8, db = 8;
+    if (!strcmp(family, "tiny")) { m = k = n = 16; da = db = 1; }
+    else if (!strcmp(family, "banded")) { n = 256; da = 9; db = 17; }
+    else if (!strcmp(family, "blocks")) { n = 512; da = 8; db = 16; }
+    else if (!strcmp(family, "longtail")) { m = 192; n = 2048; }
+    else if (!strcmp(family, "hypersparse")) { m = k = 128; n = 1048576; da = 2; db = 4; }
+    else if (!strcmp(family, "collision")) { m = k = 128; n = 65536; da = db = 16; }
+    else if (strcmp(family, "uniform")) return 2;
+    rng = seed;
+    rvsp_csr_matrix_t a = generate(m, k, da, family, 0), b = generate(k, n, db, family, 1), reference;
+    require(rvsp_spgemm_csr(&a, &b, &reference, NULL));
+    plan p = prepare(&a, &b, id, threads); compute(&p, &a, &b); validate(&p.c, &reference);
+    int64_t *ops = allocate((size_t)m, sizeof(int64_t));
+    require(rvsp_spgemm_get_op_counts(p.descr, ops, m));
+    int64_t products = 0; for (int32_t r = 0; r < m; ++r) products += ops[r]; free(ops);
+    const char *selected = name; size_t retained = 0;
+#ifndef RVSP_BENCH_BASELINE
+    const rvsp_kernel_info_t *info; const char *reason;
+    require(rvsp_spgemm_get_selected_kernel(p.descr, &info, &reason)); selected = info->name;
+    rvsp_spgemm_stats_t stats; require(rvsp_spgemm_get_stats(p.descr, &stats)); retained = stats.retained_structure_bytes;
+#endif
+    if (header) puts("case,algorithm,selected,dtype,threads,rows,k,cols,nnz_a,nnz_b,nnz_c,products,analysis_s,workspace_bytes,retained_payload_bytes,mode,batch,run,time_s,correct");
+    for (int run = -warmup; run < runs; ++run) {
+        double elapsed = 0;
+        if (!strcmp(mode, "numeric")) {
+            double start = now();
+            for (int repeat = 0; repeat < batch; ++repeat) compute(&p, &a, &b);
+            elapsed = now() - start;
+        } else {
+            for (int repeat = 0; repeat < batch; ++repeat) {
+                double start = now();
+                plan single = prepare(&a, &b, id, threads); compute(&single, &a, &b);
+                double computed = now();
+                validate(&single.c, &reference); /* Every new allocation checked, untimed. */
+                double validated = now();
+                release(&single);
+                elapsed += (computed - start) + (now() - validated);
+            }
+        }
+        elapsed /= batch;
+        validate(&p.c, &reference); /* Untimed, after every sample. */
+        if (run >= 0) printf("%s,%s,%s,f32,%d,%d,%d,%d,%d,%d,%d,%lld,%.12g,%zu,%zu,%s,%d,%d,%.12g,1\n",
+            family, name, selected, threads, m, k, n, a.nnz, b.nnz, p.c.nnz,
+            (long long)products, p.analysis_s, p.bytes, retained, mode, batch, run, elapsed);
+    }
+    release(&p); rvsp_csr_destroy(&a); rvsp_csr_destroy(&b); rvsp_csr_destroy(&reference);
+    return 0;
+}

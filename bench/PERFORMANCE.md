@@ -1,0 +1,105 @@
+# Reproducible descriptor benchmark
+
+Build with `make bench` or CMake's `rvsp_bench` target. No dataset download or
+Python package is required. The existing `bench.c/run_bench.sh` remain available
+for raw kernel experiments, FP64/INT8 and Matrix Market datasets.
+
+```sh
+make -j4 bench OPENMP=1
+python3 bench/run_suite.py --binary current=bin/bench/spgemm_bench \
+  --output bench/results/host-01 --modes numeric end-to-end \
+  --flags='-O3 -flto -march=native -fopenmp'
+python3 bench/summarize_suite.py bench/results/host-01/raw.csv \
+  --output bench/results/host-01/summary.csv
+```
+
+Specify the actual compiler with `--compiler` and exact flags with `--flags`.
+On Windows, use the `.exe` binary and an installed GCC path. Metadata records
+compiler version, host/CPU, affinity, relevant OpenMP settings, Git revision and
+dirty state, binary SHA256, commands, seed and unavailable configurations.
+Output directories must be new; raw evidence is never silently overwritten.
+
+## Timing boundaries
+
+* `numeric`: reusable descriptor, caller-owned output/scratch, structure copy,
+  numeric initialization/execution and argument checks. No analysis/allocation.
+  Each timed sample is a batch, with validation after the batch, outside timing.
+* `end-to-end`: create/set algorithm, analyze, allocate, execute and release.
+  Every fresh result is validated between the timed compute and release segments.
+  This uses four clock reads per operation; numeric uses two per batch. Compare
+  like modes. These end-to-end calls include the inspector/executor lifecycle,
+  not an unrelated legacy raw wrapper.
+* `analysis_s`: one separately timed work-estimation call per process, after
+  descriptor creation and before output allocation. Summary is over processes.
+
+Reference results come from preserved scalar one-shot SpGEMM. A volatile output
+consumer prevents elimination; validation checks canonical structure exactly
+and values with absolute/relative FP32 tolerances. Failures abort rather than
+emitting successful timings. Unavailable kernels exit 77 and are recorded as
+skipped, never timed. Run scalar correctness tests independently as well.
+
+The default is 3 randomized process blocks, 3 warmup batches, 7 measured batches
+per block, 20 executions per batch, fixed seed 42. Kernel/process order is
+shuffled per block. Matrices and caches are warm; there is no cache flush or
+frequency/affinity control. Record any external controls. Do not present these
+defaults as a controlled hardware performance certification.
+
+## Workloads and diagnostics
+
+All new harness workloads are FP32 and reproducibly generated from canonical
+rows: tiny, random uniform, banded, contiguous blocks, long-tail row lengths,
+hypersparse wide output, and adversarial hash collisions. Stored numerical
+zeros are intentional. Long-tail is a synthetic skew pattern, not a claimed
+power-law dataset. Dimensions, actual nnz, intermediate products, selected
+kernel and workspace accompany every sample. FLOPs use the exact convention
+2*intermediate_products. `retained_payload_bytes` counts logical plan arrays;
+it excludes allocator slack, descriptor metadata and temporary symbolic peaks.
+Workspace bytes are the actual required caller allocation, including threads.
+Peak process RSS and memory-controller traffic are not collected.
+
+Summaries report medians, p05/p95, hierarchical bootstrap 95% intervals (resample
+process blocks, then samples within them), workspace and structural GFLOP/s.
+Speedup compares scalar in the same binary/case/mode/thread/seed/batch/datatype
+group. Inconsistent work is rejected. Intervals cannot correct uncontrolled
+frequency, virtualization, correlated noise or unrepresentative matrices.
+Small synthetic cases are diagnostics, not evidence of industry competitiveness.
+
+## Compare with the original revision
+
+Build the original library in a separate directory; preserve flags/compiler and
+hardware. Compile this harness with its old headers and `RVSP_BENCH_BASELINE`:
+
+```sh
+git archive 60177a5 > build/baseline.tar
+mkdir -p build/baseline-src
+tar -xf build/baseline.tar -C build/baseline-src
+make -C build/baseline-src -j4 OPENMP=1
+gcc -O3 -march=native -flto -fopenmp -DRVSP_BENCH_BASELINE \
+  -Ibuild/baseline-src/include bench/spgemm_bench.c \
+  build/baseline-src/lib/librvsparse.a -lm -o build/baseline-bench
+python3 bench/run_suite.py --binary original=build/baseline-bench \
+  --binary current=bin/bench/spgemm_bench --output bench/results/revisions-01 \
+  --modes numeric end-to-end --flags='-O3 -flto -march=native -fopenmp'
+python3 bench/summarize_suite.py bench/results/revisions-01/raw.csv \
+  --baseline-label original --output bench/results/revisions-01/revision-summary.csv
+```
+
+The baseline path uses the original unsized compute API; the current path uses
+the checked API. New kernels in an old binary are correctly unavailable.
+Do not use old object files with new headers or compare binaries built with
+different flags without documenting that confounder.
+
+## Regression checks and native RISC-V
+
+`--fail-regression .10` optionally fails a summary when the entire speedup
+interval implies a >10% slowdown. Use it on dedicated, controlled native runs;
+generic CI performs only correctness/smoke checks. Thread scaling must explicitly
+compare 1-thread/nt-thread latencies and report efficiency speedup/nt; ordinary
+kernel speedups intentionally never mix thread counts.
+
+Use native RVV hardware for performance. QEMU validates function across VLEN
+and vector availability only. External SuiteSparse/GraphBLAS/Eigen/oneMKL
+comparisons require installed adapters, identical arithmetic/zero semantics,
+timing boundaries, precision and hardware. No unavailable competitor results
+are invented. Matrix Market and large real-world suites remain necessary
+before changing performance defaults.
