@@ -1,0 +1,56 @@
+Internal ctest changing into directory: /mnt/d/Sparse_matrix_multiplication/rv-sparse/build/cross-vlen
+Test project /mnt/d/Sparse_matrix_multiplication/rv-sparse/build/cross-vlen
+      Start  1: test_allocation_bounds
+ 1/25 Test  #1: test_allocation_bounds ...........   Passed    0.03 sec
+      Start  2: test_allocation_failures
+ 2/25 Test  #2: test_allocation_failures .........   Passed    0.06 sec
+      Start  3: test_bsr
+ 3/25 Test  #3: test_bsr .........................   Passed    0.03 sec
+      Start  4: test_csr_contracts
+ 4/25 Test  #4: test_csr_contracts ...............   Passed    0.03 sec
+      Start  5: test_dispatch
+ 5/25 Test  #5: test_dispatch ....................   Passed    0.03 sec
+      Start  6: test_formats
+ 6/25 Test  #6: test_formats .....................   Passed    0.03 sec
+      Start  7: test_hardware_policy
+ 7/25 Test  #7: test_hardware_policy .............   Passed    0.03 sec
+      Start  8: test_hash_collisions
+ 8/25 Test  #8: test_hash_collisions .............   Passed    0.03 sec
+      Start  9: test_int8_overflow
+ 9/25 Test  #9: test_int8_overflow ...............   Passed    0.04 sec
+      Start 10: test_kernel_registry
+10/25 Test #10: test_kernel_registry .............   Passed    0.03 sec
+      Start 11: test_numeric_stress
+11/25 Test #11: test_numeric_stress ..............   Passed    0.08 sec
+      Start 12: test_parallel
+12/25 Test #12: test_parallel ....................   Passed    0.04 sec
+      Start 13: test_sell
+13/25 Test #13: test_sell ........................   Passed    0.03 sec
+      Start 14: test_sparse_ops
+14/25 Test #14: test_sparse_ops ..................   Passed    0.03 sec
+      Start 15: test_spgemm_descr_f32
+15/25 Test #15: test_spgemm_descr_f32 ............   Passed    0.03 sec
+      Start 16: test_spgemm_f64
+16/25 Test #16: test_spgemm_f64 ..................   Passed    0.04 sec
+      Start 17: test_spgemm_random
+17/25 Test #17: test_spgemm_random ...............   Passed    0.08 sec
+      Start 18: test_spgemm_reference_f32
+18/25 Test #18: test_spgemm_reference_f32 ........   Passed    0.03 sec
+      Start 19: test_structure_binding
+19/25 Test #19: test_structure_binding ...........   Passed    0.03 sec
+      Start 20: test_workspace
+20/25 Test #20: test_workspace ...................   Passed    0.03 sec
+      Start 21: benchmark_smoke
+21/25 Test #21: benchmark_smoke ..................   Passed    0.03 sec
+      Start 22: formats_benchmark_smoke
+22/25 Test #22: formats_benchmark_smoke ..........   Passed    0.08 sec
+      Start 23: benchmark_analysis
+23/25 Test #23: benchmark_analysis ...............   Passed    0.17 sec
+      Start 24: kernel_catalog
+24/25 Test #24: kernel_catalog ...................   Passed    0.23 sec
+      Start 25: kernel_preservation
+25/25 Test #25: kernel_preservation ..............   Passed    0.27 sec
+
+100% tests passed, 0 tests failed out of 25
+
+Total Test time (real) =   1.72 sec

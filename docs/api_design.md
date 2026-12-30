@@ -141,5 +141,7 @@ SpMV/SpMM public calls include input validation; raw math loops are separate.
 `rvsp_status_to_string` returns descriptions. Floating-point accumulation can
 differ in last bits because of FMA/reduction order. INT8 scalar accumulation
 uses INT64 and rejects unrepresentable INT32 output. BF16/FP16 and INT32-input
-compute are not implemented. Array allocations are checked against size_t and
-maximum C object bounds before multiplication.
+compute are not implemented. Modern reusable-plan output arrays and format
+payload allocations use checked extents, including size_t multiplication and
+maximum C object bounds where applicable. Tested platforms are 64-bit; this
+does not certify every historical raw kernel allocation on 32-bit targets.

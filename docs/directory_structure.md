@@ -30,11 +30,15 @@ cmake/riscv64-linux.cmake      cross toolchain and configurable QEMU wrapper
 tools/
   check_kernels.py            enforce additive kernel contributions
   check_rvv_assembly.py       inspect scalar/vector ISA isolation
+  static_check.py             Clang path-sensitive core/format analysis
   qemu_rvv.sh                 VLEN and vector-availability test adapter
   include/, src/              existing matrix generation/loading tools
 tests/                        C correctness/resource/precision suites and Python checks
 examples/                     one-shot, descriptor and bound values-only usage
 docs/                         architecture, contracts, audit, evidence and roadmap
+  performance/                retained raw samples, metadata and reproducible reports
+  validation/                 local test records and platform limitations
+  native_rvv_validation.md    review workflow, board commands and maintainer handoff
 .github/workflows/ci.yml       native, sanitizer, OpenMP and functional RVV jobs
 ```
 
