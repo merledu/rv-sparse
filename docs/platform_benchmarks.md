@@ -108,7 +108,9 @@ kit. FP64/INT8 have correctness coverage, not new performance campaigns here.
 after machine/source inventories, capability/VLEN data, command logs, exact
 compiler configuration, binary hashes, raw CSV, summaries and file checksums.
 Build products are left in the local run directory and excluded from the archive.
-Failed runs also package their manifest/logs and return nonzero. Existing output
+Command failures and handled interrupts also package their manifest/logs and
+return nonzero; a forced process kill can leave only the partial run directory.
+Existing output
 directories/archives are never replaced. No automatic upload or publication
 occurs. Source-input and binary hashes are checked again at the end; changes
 during a run fail it rather than certifying mixed evidence.

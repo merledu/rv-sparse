@@ -6,7 +6,7 @@ main. Each subject summarizes the corresponding coherent change. The
 [engineering report](engineering_report.md) groups the resulting capabilities
 and links to validation, raw performance evidence and remaining work.
 
-This checkpoint lists **46 commits**, through `3b10a4d7609fd21e5bc6c7d40cc4a11066fcf96d`.
+This checkpoint lists **57 commits**, through `284f464485301bcc858beb5b42190d3e4e2ef7a2`.
 The final commit that records this history is identified in the delivery
 message; a file cannot include its own commit hash before that commit exists.
 
@@ -58,6 +58,17 @@ message; a file cannot include its own commit hash before that commit exists.
 | 44 | `9c0eaaacc4720abb3a237012480dc14665352f9e` | perf(report): retain revision comparisons scaling and format cost evidence |
 | 45 | `11353e829b7812d38d70690eed7e66437a0d7af7` | docs(engineering): consolidate delivered kernels validation and measured limits |
 | 46 | `3b10a4d7609fd21e5bc6c7d40cc4a11066fcf96d` | docs(validation): normalize captured Windows log whitespace |
+| 47 | `e7614acc5f5a2753d774926c8ca03c0f278d37d4` | docs(history): record incremental engineering commits and review checkpoint |
+| 48 | `eb7ea1312040b96400af55bf400c99180e9bf94f` | feat(spgemm): add bounded cursor-window scalar and RVV accumulators |
+| 49 | `258cf6738b78cd54ef07cd6f3436b308dafc57f4` | feat(bench): record actual teams and extend locality workloads |
+| 50 | `e5d9bd8f6ff43f19cb4df29ffea24ef6045e6c42` | feat(rvv): add isolated inline-asm window accumulation experiment |
+| 51 | `186444aa798069c28dc4cc7a71d17fdde04b36ae` | feat(spmm): add protected paired-row RVV executor and native benchmark |
+| 52 | `a7c0bb6f3f10a3ac2f5ed92586780e95806d5eae` | docs(research): record locality asm validation and reproducible hypotheses |
+| 53 | `52e18e052c3d1f54f8dc9a0e7425fa6345392067` | perf(report): retain window tradeoffs and generated RVV assembly evidence |
+| 54 | `5182d32038a7873f47f9d257173e2dc6b6847f99` | feat(spgemm): add exact-workspace compact-span and heap variant |
+| 55 | `41be130feaf5a81881bc40d23a7bd14f1b245a08` | fix(bench): preserve exported source revision and optional metadata failures |
+| 56 | `b5b681682065ffd8d2c4e88110f53f76cda410de` | feat(platform): capture bounded read-only machine and source inventory |
+| 57 | `284f464485301bcc858beb5b42190d3e4e2ef7a2` | feat(platform): add native X60 profiles and benchmark evidence bundles |
 
 To obtain every commit including the final history-recording commit:
 
