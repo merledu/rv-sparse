@@ -10,11 +10,21 @@
 typedef void (*rvsp_numeric_fn)(RVSP_NUMERIC_PARAMS);
 typedef void (*rvsp_sparse_numeric_fn)(const rvsp_csr_matrix_t *,
     const rvsp_csr_matrix_t *, rvsp_csr_matrix_t *, void *, size_t);
+typedef rvsp_status_t (*rvsp_sparse_workspace_fn)(const rvsp_csr_matrix_t *,
+    const rvsp_csr_matrix_t *, const int32_t *, int32_t, size_t *, size_t *);
 typedef struct {
     rvsp_kernel_info_t info;
     rvsp_numeric_fn numeric;
     rvsp_sparse_numeric_fn sparse_numeric;
+    rvsp_sparse_workspace_fn sparse_workspace;
 } rvsp_kernel_entry_t;
+
+rvsp_status_t rvsp_hash_workspace(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
+    const int32_t *, int32_t, size_t *, size_t *);
+rvsp_status_t rvsp_heap_workspace(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
+    const int32_t *, int32_t, size_t *, size_t *);
+rvsp_status_t rvsp_row_auto_workspace(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
+    const int32_t *, int32_t, size_t *, size_t *);
 
 rvsp_status_t rvsp_merge_symbolic(const rvsp_csr_matrix_t *A,
     const rvsp_csr_matrix_t *B, int32_t **rows_out, int32_t **cols_out,

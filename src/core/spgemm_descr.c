@@ -311,31 +311,18 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
             &descr->c_col_idx, &descr->op_counts, &max_row);
         if (status != RVSP_SUCCESS)
             return status;
-        if (descr->selected_algo == RVSP_SPGEMM_ALGO_ROW_AUTO) {
-            descr->sparse_capacity = 0;
-            descr->workspace_bytes = rvsp_row_auto_workspace_bytes(A, descr->c_row_ptr);
-        } else if (descr->selected_algo != RVSP_SPGEMM_ALGO_HEAP) {
-            descr->sparse_capacity = rvsp_hash_capacity(max_row);
-            size_t element = sizeof(int32_t) + (A->dtype == RVSP_DTYPE_FP64 ? sizeof(double) : sizeof(float));
-            if (descr->sparse_capacity > SIZE_MAX / element)
-                return RVSP_ERROR_INDEX_OVERFLOW;
-            descr->workspace_bytes = descr->sparse_capacity * element;
-        } else {
-            int32_t max_fan = 0;
-            for (int32_t r = 0; r < A->rows; ++r)
-                if (A->row_ptr[r + 1] - A->row_ptr[r] > max_fan)
-                    max_fan = A->row_ptr[r + 1] - A->row_ptr[r];
-            descr->sparse_capacity = (size_t)max_fan;
-            descr->workspace_bytes = rvsp_heap_workspace_bytes(max_fan);
-        }
-        if (!descr->workspace_bytes)
-            return RVSP_ERROR_ALLOCATION_FAILED;
+        const rvsp_kernel_entry_t *entry = rvsp_kernel_find(descr->selected_algo);
+        if (!entry->sparse_workspace) return RVSP_ERROR_UNSUPPORTED_BACKEND;
+        status = entry->sparse_workspace(A, B, descr->c_row_ptr, max_row,
+                                        &descr->workspace_bytes, &descr->sparse_capacity);
+        if (status != RVSP_SUCCESS) return status;
         if (A->dtype == RVSP_DTYPE_FP32 && descr->algo == RVSP_SPGEMM_ALGO_AUTO &&
             descr->workspace_bytes > descr->workspace_limit / (size_t)descr->workers) {
             descr->selected_algo = RVSP_SPGEMM_ALGO_HEAP;
             descr->reason = "Hash exceeds numeric budget; use bounded fan-in heap";
-            descr->sparse_capacity = (size_t)descr->stats.max_a_row_nnz;
-            descr->workspace_bytes = rvsp_heap_workspace_bytes(descr->stats.max_a_row_nnz);
+            status = rvsp_kernel_find(RVSP_SPGEMM_ALGO_HEAP)->sparse_workspace(A, B,
+                descr->c_row_ptr, max_row, &descr->workspace_bytes, &descr->sparse_capacity);
+            if (status != RVSP_SUCCESS) return status;
         }
         if (descr->workspace_bytes > descr->workspace_limit / (size_t)descr->workers)
             return RVSP_ERROR_INSUFFICIENT_WORKSPACE;
