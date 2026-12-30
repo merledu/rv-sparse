@@ -70,6 +70,17 @@ configured, but remote CI has not run as part of this local pass.
 
 ## Native handoff and limits
 
+The [retained x86 locality measurements](performance/host-2026-11-29/report.md)
+contain 1,890 validated samples, including negative results. Window numeric
+improved the structured collision diagnostic by 1.67x [1.52,2.20] relative to
+SPA, with 16,448 versus 262,144 scratch bytes, but regressed on other cases.
+This does not establish native RVV performance. Compare the generated
+[Clang asm](validation/2026-11-29/window-asm-clang.txt),
+[GCC asm](validation/2026-11-29/window-asm-gcc.txt),
+[Clang intrinsics](validation/2026-11-29/window-intrinsics-clang.txt) and
+[paired-row code](validation/2026-11-29/spmm-pair-clang.txt) without treating
+static instructions as latency measurements.
+
 Build with the existing mixed-ISA instructions in [building.md](building.md).
 Add `window`, `window-rvv` and `window-asm` to the native SpGEMM runner. Compare
 the optional `rvsp_rowpair_bench` CMake target with `--variant scalar`, `rvv` and
