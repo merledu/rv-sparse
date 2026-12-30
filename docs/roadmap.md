@@ -15,8 +15,9 @@ executors. It does not yet establish native RVV competitiveness.
    Hash collisions, highly overlapping products and cache footprint can defeat
    initial heuristics. Profiles remain recommendations until independently
    validated. Keep every manual algorithm/ID and scalar DEFAULT available.
-4. **Workspace and symbolic scaling.** Per-partition sparse capacities can
-   reduce worst-case scratch replication. Parallelize symbolic unions/prefix
+4. **Workspace and symbolic scaling.** Per-partition sparse capacities now
+   avoid replicating the global maximum, including with reduced OpenMP teams.
+   Parallelize symbolic unions/prefix
    sums, study timestamp SPA and reusable product-to-output schedules, and
    measure memory peaks as well as logical payload. Current symbolic analysis
    is serial and cached once per pattern.

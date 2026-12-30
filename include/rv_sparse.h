@@ -109,7 +109,8 @@ extern "C"
                                     rvsp_spgemm_algo_t algo);
 
     /* Numeric scratch budget. Set before work_estimation; SIZE_MAX is unlimited.
-     * Does not limit retained output structure or temporary symbolic memory. */
+     * Includes partition-local regions and worker padding. Does not limit
+     * retained output structure or temporary symbolic memory. */
     rvsp_status_t rvsp_spgemm_set_workspace_limit(rvsp_spgemm_descr_t descr, size_t bytes);
     /* Explicit team size, 1..1024, set before analysis. Default is 1.
      * Builds without OpenMP reject requests greater than one. */

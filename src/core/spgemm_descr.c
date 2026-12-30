@@ -21,6 +21,10 @@
 #include <omp.h>
 #endif
 
+typedef struct {
+    size_t offset, capacity;
+} rvsp_partition_scratch_t;
+
 struct rvsp_spgemm_descr
 {
     rvsp_spgemm_algo_t algo;
@@ -42,8 +46,7 @@ struct rvsp_spgemm_descr
 
     size_t workspace_bytes;
     size_t workspace_limit;
-    size_t sparse_capacity;
-    size_t workspace_stride;
+    rvsp_partition_scratch_t *scratch;
     int requested_threads, workers;
     int32_t *partitions;
     const int32_t *bound_row_ptr, *bound_col_idx;
@@ -103,6 +106,7 @@ void rvsp_spgemm_descr_destroy(rvsp_spgemm_descr_t descr)
     free(descr->c_col_idx);
     free(descr->op_counts);
     free(descr->partitions);
+    free(descr->scratch);
     free(descr);
 }
 
@@ -251,6 +255,49 @@ rvsp_status_t rvsp_spgemm_get_stats(rvsp_spgemm_descr_t d, rvsp_spgemm_stats_t *
     return RVSP_SUCCESS;
 }
 
+/* Size the existing executors independently for each immutable row partition.
+ * Offsets belong to partitions, not runtime thread IDs: a smaller OpenMP team
+ * must execute each assigned partition with its own capacity and region. */
+static rvsp_status_t plan_workspace(rvsp_spgemm_descr_t d,
+    const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b,
+    const rvsp_kernel_entry_t *entry)
+{
+    size_t total = 0;
+    for (int t = 0; t < d->workers; ++t) {
+        int32_t begin = d->partitions[t], end = d->partitions[t + 1];
+        d->scratch[t] = (rvsp_partition_scratch_t){total, 0};
+        if (d->c_row_ptr[begin] == d->c_row_ptr[end]) continue;
+        size_t bytes = 0, capacity = 0;
+        if (entry->sparse_numeric) {
+            if (!entry->sparse_workspace) return RVSP_ERROR_UNSUPPORTED_BACKEND;
+            int32_t max_row = 0;
+            for (int32_t r = begin; r < end; ++r) {
+                int32_t n = d->c_row_ptr[r + 1] - d->c_row_ptr[r];
+                if (n > max_row) max_row = n;
+            }
+            rvsp_csr_matrix_t ar = *a;
+            ar.rows = end - begin; ar.row_ptr += begin;
+            rvsp_status_t status = entry->sparse_workspace(&ar, b,
+                d->c_row_ptr + begin, max_row, &bytes, &capacity);
+            if (status != RVSP_SUCCESS) return status;
+        } else {
+            bytes = (size_t)b->cols * sizeof(float);
+        }
+        if (!bytes || bytes > (size_t)PTRDIFF_MAX) return RVSP_ERROR_INDEX_OVERFLOW;
+        if (d->workers > 1) {
+            if (bytes > (size_t)PTRDIFF_MAX - 63) return RVSP_ERROR_INDEX_OVERFLOW;
+            bytes = RVSP_ALIGN_UP(bytes, 64);
+        }
+        if (bytes > (size_t)PTRDIFF_MAX - total) return RVSP_ERROR_INDEX_OVERFLOW;
+        d->scratch[t].capacity = capacity;
+        total += bytes;
+    }
+    /* Keep the established non-NULL scratch contract for an empty product. */
+    d->workspace_bytes = total ? total :
+        (a->dtype == RVSP_DTYPE_FP64 ? sizeof(double) : sizeof(float));
+    return RVSP_SUCCESS;
+}
+
 rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
                                           const rvsp_csr_matrix_t *A,
                                           const rvsp_csr_matrix_t *B,
@@ -310,6 +357,7 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->estimated = 0;
     descr->c_nnz = 0;
     free(descr->partitions); descr->partitions = NULL;
+    free(descr->scratch); descr->scratch = NULL;
     rvsp_spgemm_invalidate_structure(descr);
 
     /* No structural products means C is empty, regardless of column extent.
@@ -322,8 +370,6 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
         descr->op_counts = calloc((size_t)A->rows + 1, sizeof(int64_t));
         if (!descr->c_row_ptr || !descr->c_col_idx || !descr->op_counts)
             return RVSP_ERROR_ALLOCATION_FAILED;
-        descr->sparse_capacity = 0;
-        descr->workspace_bytes = A->dtype == RVSP_DTYPE_FP64 ? sizeof(double) : sizeof(float);
         goto capture_dimensions;
     }
 
@@ -333,21 +379,6 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
             &descr->c_col_idx, &descr->op_counts, &max_row);
         if (status != RVSP_SUCCESS)
             return status;
-        const rvsp_kernel_entry_t *entry = rvsp_kernel_find(descr->selected_algo);
-        if (!entry->sparse_workspace) return RVSP_ERROR_UNSUPPORTED_BACKEND;
-        status = entry->sparse_workspace(A, B, descr->c_row_ptr, max_row,
-                                        &descr->workspace_bytes, &descr->sparse_capacity);
-        if (status != RVSP_SUCCESS) return status;
-        if (A->dtype == RVSP_DTYPE_FP32 && descr->algo == RVSP_SPGEMM_ALGO_AUTO &&
-            descr->workspace_bytes > descr->workspace_limit / (size_t)descr->workers) {
-            descr->selected_algo = RVSP_SPGEMM_ALGO_HEAP;
-            descr->reason = "Hash exceeds numeric budget; use bounded fan-in heap";
-            status = rvsp_kernel_find(RVSP_SPGEMM_ALGO_HEAP)->sparse_workspace(A, B,
-                descr->c_row_ptr, max_row, &descr->workspace_bytes, &descr->sparse_capacity);
-            if (status != RVSP_SUCCESS) return status;
-        }
-        if (descr->workspace_bytes > descr->workspace_limit / (size_t)descr->workers)
-            return RVSP_ERROR_INSUFFICIENT_WORKSPACE;
         descr->c_nnz = descr->c_row_ptr[A->rows];
         goto capture_dimensions;
     }
@@ -355,7 +386,7 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     if ((size_t)B->cols > (SIZE_MAX - 256) / 5 ||
         (size_t)A->rows + 1 > SIZE_MAX / sizeof(int64_t))
         return RVSP_ERROR_INDEX_OVERFLOW;
-    if ((size_t)(B->cols > 0 ? B->cols : 1) * sizeof(float) > descr->workspace_limit / (size_t)descr->workers)
+    if ((size_t)B->cols * sizeof(float) > descr->workspace_limit)
         return RVSP_ERROR_INSUFFICIENT_WORKSPACE;
 
     void *count_ws = malloc(rvsp_count_ws_bytes(B->cols));
@@ -410,13 +441,13 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     descr->c_col_idx = c_col_idx;
     descr->op_counts = op_counts;
     descr->c_nnz = (int32_t)total_nnz;
-    descr->workspace_bytes = (size_t)(B->cols > 0 ? B->cols : 1) * sizeof(float);
 
 capture_dimensions:
     /* Work-based contiguous row cuts, including one unit per row so empty
      * rows are distributed too. No multiplication of total work by threads. */
     descr->partitions = malloc(((size_t)descr->workers + 1) * sizeof(int32_t));
-    if (!descr->partitions) return RVSP_ERROR_ALLOCATION_FAILED;
+    descr->scratch = malloc((size_t)descr->workers * sizeof(*descr->scratch));
+    if (!descr->partitions || !descr->scratch) return RVSP_ERROR_ALLOCATION_FAILED;
     int64_t total_work = descr->stats.intermediate_products + A->rows, running = 0;
     int32_t next_row = 0;
     descr->partitions[0] = 0;
@@ -429,12 +460,16 @@ capture_dimensions:
         descr->partitions[t] = next_row;
     }
     descr->partitions[descr->workers] = A->rows;
-    if (descr->workspace_bytes > SIZE_MAX - 63) return RVSP_ERROR_INDEX_OVERFLOW;
-    descr->workspace_stride = descr->workers > 1 ? RVSP_ALIGN_UP(descr->workspace_bytes, 64)
-                                                : descr->workspace_bytes;
-    if (descr->workspace_stride > SIZE_MAX / (size_t)descr->workers)
-        return RVSP_ERROR_INDEX_OVERFLOW;
-    descr->workspace_bytes = descr->workspace_stride * (size_t)descr->workers;
+    const rvsp_kernel_entry_t *entry = rvsp_kernel_find(descr->selected_algo);
+    status = plan_workspace(descr, A, B, entry);
+    if (status != RVSP_SUCCESS) return status;
+    if (entry->sparse_numeric && A->dtype == RVSP_DTYPE_FP32 &&
+        descr->algo == RVSP_SPGEMM_ALGO_AUTO && descr->workspace_bytes > descr->workspace_limit) {
+        descr->selected_algo = RVSP_SPGEMM_ALGO_HEAP;
+        descr->reason = "Hash exceeds numeric budget; use bounded fan-in heap";
+        status = plan_workspace(descr, A, B, rvsp_kernel_find(descr->selected_algo));
+        if (status != RVSP_SUCCESS) return status;
+    }
     if (descr->workspace_bytes > descr->workspace_limit)
         return RVSP_ERROR_INSUFFICIENT_WORKSPACE;
     descr->stats.planned_threads = descr->workers;
@@ -457,7 +492,8 @@ capture_dimensions:
     descr->stats.workspace_bytes = descr->workspace_bytes;
     descr->stats.retained_structure_bytes = ((size_t)A->rows + 1) * sizeof(int32_t) +
         (size_t)A->rows * sizeof(int64_t) + (size_t)descr->c_nnz * sizeof(int32_t) +
-        ((size_t)descr->workers + 1) * sizeof(int32_t);
+        ((size_t)descr->workers + 1) * sizeof(int32_t) +
+        (size_t)descr->workers * sizeof(*descr->scratch);
     descr->a_rows = A->rows;
     descr->a_cols = A->cols;
     descr->a_nnz = A->nnz;
@@ -474,15 +510,15 @@ capture_dimensions:
     return RVSP_SUCCESS;
 }
 
-static void execute_rows(rvsp_spgemm_descr_t d, const rvsp_kernel_entry_t *entry,
+static void execute_rows(const rvsp_kernel_entry_t *entry,
     const rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b, rvsp_csr_matrix_t *c,
-    void *workspace, int32_t begin, int32_t end)
+    void *workspace, size_t capacity, int32_t begin, int32_t end)
 {
     if (begin == end || c->row_ptr[begin] == c->row_ptr[end]) return;
     if (entry->sparse_numeric) {
         rvsp_csr_matrix_t ar = *a, cr = *c;
         ar.rows = cr.rows = end - begin; ar.row_ptr += begin; cr.row_ptr += begin;
-        entry->sparse_numeric(&ar, b, &cr, workspace, d->sparse_capacity);
+        entry->sparse_numeric(&ar, b, &cr, workspace, capacity);
         return;
     }
     float *acc = workspace;
@@ -591,20 +627,21 @@ static rvsp_status_t compute_impl(rvsp_spgemm_descr_t descr,
 #pragma omp barrier
 #pragma omp single
             { descr->stats.last_threads_used = actual; }
-            /* Coalesce planned partitions if the runtime supplies fewer
-             * workers (dynamic teams, nesting or runtime thread limits). */
+            /* Assign whole planned partitions if the runtime supplies fewer
+             * workers. Each retains its own scratch size and offset. */
             int first = (int)((int64_t)tid * descr->workers / actual);
             int last = (int)((int64_t)(tid + 1) * descr->workers / actual);
             if (!unavailable)
-                execute_rows(descr, entry, A, B, C,
-                    (unsigned char *)workspace + (size_t)tid * descr->workspace_stride,
-                    descr->partitions[first], descr->partitions[last]);
+                for (int t = first; t < last; ++t)
+                    execute_rows(entry, A, B, C,
+                        (unsigned char *)workspace + descr->scratch[t].offset,
+                        descr->scratch[t].capacity, descr->partitions[t], descr->partitions[t + 1]);
         }
     } else
 #endif
     {
         descr->stats.last_threads_used = 1;
-        execute_rows(descr, entry, A, B, C, workspace, 0, A->rows);
+        execute_rows(entry, A, B, C, workspace, descr->scratch[0].capacity, 0, A->rows);
     }
     if (unavailable) return RVSP_ERROR_UNSUPPORTED_BACKEND;
 
