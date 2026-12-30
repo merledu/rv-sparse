@@ -1,6 +1,7 @@
 # Cursor-window SpGEMM experiment
 
 IDs 13 (`scalar_window_f32`) and 14 (`rvv_window_f32`) are independent additions.
+ID 15 (`rvv_window_asm_f32`) adds a separate GNU extended-asm implementation.
 All previous IDs, executors and defaults remain unchanged. Select them explicitly;
 AUTO is not calibrated for this experiment. FP32 canonical CSR is required.
 
@@ -48,6 +49,24 @@ The generic RV64GC dispatcher remains separate from the RV64GCV object and check
 thread vector permission. No vendor extension, fixed VLEN or native speedup is
 assumed. Fixed window width and short-span threshold are explicit experiments;
 changing either for a new performance variant requires a separate source/ID.
+
+## Explicit assembly variant
+
+ID 15 (`window-asm` in the benchmark) preserves the same cursor/window driver,
+scratch and arithmetic order. Its RV64GCV helper explicitly issues vsetvli,
+unit-stride or ei32 gather loads, vfmacc.vf and matching stores using separate
+v8/v9/v10 m1 registers. It advances by actual VL and declares early-clobber VL,
+floating/integer operands, vector-register clobbers and memory side effects.
+There are no vendor instructions or assumed fixed VLEN.
+
+The helper is deliberately noinline: the ABI call makes VL/vtype caller-saved
+state explicit to the compiler. Its asm path contains no compiler intrinsics;
+inlining an unmodelled vtype change into an intrinsic driver could invalidate
+compiler vsetvli elimination assumptions. A memory clobber alone would not model
+that vector state. Small spans retain a scalar path. The call and conservative
+clobbers may cost more than compiler-selected intrinsics. This is an auditable
+comparison experiment, not evidence that hand assembly is faster. Keep ID 14
+available and compare native timings and assembly on each compiler/platform.
 
 ## Research context and evaluation
 

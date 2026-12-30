@@ -50,4 +50,6 @@ void rvsp_window_numeric_f32(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t 
     rvsp_csr_matrix_t *, void *, size_t);
 void rvsp_window_rvv_numeric_f32(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
     rvsp_csr_matrix_t *, void *, size_t);
+void rvsp_window_asm_numeric_f32(const rvsp_csr_matrix_t *, const rvsp_csr_matrix_t *,
+    rvsp_csr_matrix_t *, void *, size_t);
 #endif

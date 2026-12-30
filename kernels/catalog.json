@@ -68,6 +68,13 @@
       "isa": "rv64gcv",
       "name": "rvv_window_f32"
     },
+    "15": {
+      "dtype": "RVSP_DTYPE_FP32",
+      "enum": "RVSP_SPGEMM_ALGO_WINDOW_ASM",
+      "executor": "NULL,RVV_FN(rvsp_window_asm_numeric_f32)",
+      "isa": "rv64gcv",
+      "name": "rvv_window_asm_f32"
+    },
     "2": {
       "dtype": "RVSP_DTYPE_FP32",
       "enum": "RVSP_SPGEMM_ALGO_CONTIG",
@@ -145,6 +152,7 @@
     "src/kernels/spgemm/accum_vla_m1_f32.c": "61402766fe05b3a0ba34753d62243aaba242df064a44b4dd48bb6fb8591bf888",
     "src/kernels/spgemm/accum_vla_m2_f32.c": "f2a03995e3114c69cd9995739a64868d4b401ae9c0aaf2fe4916d55145016145",
     "src/kernels/spgemm/accum_vla_m4_f32.c": "272eb48f03cf6145089790231d77227724d5346f5de1b5691a4725f21d571d11",
+    "src/kernels/spgemm/accum_window_asm_f32.c": "ea0221540d0fe6bf44d8461e1de81a998e99ba314dadd07c4c6e541ca0e934b4",
     "src/kernels/spgemm/accum_window_f32.c": "ac34273074a2d26fb7f05bae707fa6efe1ff2d422dc02357fe5b667d56459bb3",
     "src/kernels/spgemm/accum_window_rvv_f32.c": "a40dce1e03df17295e2d2ea1003bc175850a885bf3db50b8a98e0d24fb1a489a",
     "src/kernels/spgemm/gustavson_core_f32.inc": "d031e6b4665a61551d8d508620eb15cd3b2d7c41be5b3a4f258c25df3ad20e11",

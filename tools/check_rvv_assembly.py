@@ -28,6 +28,12 @@ def main():
     missing = [instruction for instruction in required if instruction not in assembly]
     if missing:
         sys.exit(f"expected vector instructions absent: {missing}")
+    explicit = [path for path in vector if path.name == "accum_window_asm_f32.c.o"]
+    if explicit:
+        scheduled = dump(explicit[0])
+        if "window_span" not in scheduled or any(op not in scheduled for op in
+                ["vsetvli", "vfmacc.vf", "vluxei32.v", "vsuxei32.v", "vsub.vx", "vsll.vi"]):
+            sys.exit("explicit window asm helper or its expected local-offset schedule is absent")
     print(f"ISA isolation: {len(base)} scalar objects, {len(vector)} vector objects; expected instructions present")
 
 

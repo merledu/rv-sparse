@@ -28,7 +28,8 @@ static rvsp_csr_matrix_t reference(const rvsp_csr_matrix_t *a, const rvsp_csr_ma
 
 static void exercise(rvsp_csr_matrix_t *a, const rvsp_csr_matrix_t *b, int threads)
 {
-    const rvsp_spgemm_algo_t algorithms[] = {RVSP_SPGEMM_ALGO_WINDOW, RVSP_SPGEMM_ALGO_WINDOW_RVV};
+    const rvsp_spgemm_algo_t algorithms[] = {RVSP_SPGEMM_ALGO_WINDOW, RVSP_SPGEMM_ALGO_WINDOW_RVV,
+                                            RVSP_SPGEMM_ALGO_WINDOW_ASM};
     for (size_t algorithm = 0; algorithm < sizeof(algorithms) / sizeof(algorithms[0]); ++algorithm) {
         rvsp_spgemm_descr_t plan;
         OK(rvsp_spgemm_descr_create(&plan));
@@ -87,6 +88,7 @@ int main(void)
 {
     CHECK((int)RVSP_SPGEMM_ALGO_WINDOW == 13);
     CHECK((int)RVSP_SPGEMM_ALGO_WINDOW_RVV == 14);
+    CHECK((int)RVSP_SPGEMM_ALGO_WINDOW_ASM == 15);
     rvsp_hardware_info_t hardware;
     OK(rvsp_get_hardware_info(&hardware));
     {
