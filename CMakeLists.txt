@@ -69,4 +69,5 @@ foreach(source IN LISTS RVSP_EXAMPLES)
     target_link_libraries(${name} PRIVATE rvsparse)
 endforeach()
 install(TARGETS rvsparse ARCHIVE DESTINATION lib)
-install(FILES include/rv_sparse.h include/rv_sparse_types.h include/rv_sparse_formats.h DESTINATION include)
+install(FILES include/rv_sparse.h include/rv_sparse_types.h include/rv_sparse_formats.h
+              include/rv_sparse_ops.h DESTINATION include)
