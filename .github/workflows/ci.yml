@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: correctness-and-portability
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cc: gcc
+            build_type: Debug
+            sanitizers: 'ON'
+            openmp: 'OFF'
+          - cc: clang
+            build_type: Release
+            sanitizers: 'OFF'
+            openmp: 'OFF'
+          - cc: gcc
+            build_type: Release
+            sanitizers: 'OFF'
+            openmp: 'ON'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Kernel preservation, Python checks and whitespace
+        run: |
+          python3 tools/check_kernels.py
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          git diff --check HEAD^ HEAD
+      - name: Configure and build
+        run: |
+          cmake -S . -B build/ci -DCMAKE_C_COMPILER=${{ matrix.cc }} \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DCMAKE_C_FLAGS=-Werror \
+            -DRVSP_SANITIZERS=${{ matrix.sanitizers }} -DRVSP_OPENMP=${{ matrix.openmp }}
+          cmake --build build/ci -j2
+      - name: Correctness and allocation failures
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+        run: ctest --test-dir build/ci --output-on-failure
+      - name: Reduced OpenMP teams
+        if: matrix.openmp == 'ON'
+        run: |
+          OMP_THREAD_LIMIT=2 build/ci/test_parallel
+          OMP_DYNAMIC=TRUE build/ci/test_parallel
+  rvv:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cross tools
+        run: sudo apt-get update && sudo apt-get install -y clang-18 gcc-riscv64-linux-gnu qemu-user
+      - name: Mixed RV64GC and RV64GCV build
+        run: |
+          cmake -S . -B build/rvv -DCMAKE_TOOLCHAIN_FILE=cmake/riscv64-linux.cmake \
+            -DCMAKE_C_COMPILER=clang-18 -DCMAKE_C_COMPILER_TARGET=riscv64-linux-gnu \
+            -DCMAKE_BUILD_TYPE=Release -DRVSP_ENABLE_RVV=ON
+          cmake --build build/rvv -j2
+          python3 tools/check_rvv_assembly.py build/rvv
+      - name: Functional cross-VLEN and no-vector fallback
+        run: |
+          for vlen in 128 256 512; do
+            RVSP_TEST_VLEN=$vlen ctest --test-dir build/rvv --output-on-failure
+          done
+          RVSP_TEST_VECTOR=false ctest --test-dir build/rvv --output-on-failure

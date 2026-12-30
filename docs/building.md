@@ -51,3 +51,28 @@ can itself execute V instructions before reaching the library: compile the
 application baseline for RV64GC if scalar fallback is required.
 
 Functional emulator tests are distinct from native hardware benchmarks.
+
+## Cross-VLEN, fallback and assembly validation
+
+The CMake toolchain uses `tools/qemu_rvv.sh`; change test settings without
+recompiling the library:
+
+```sh
+RVSP_TEST_VLEN=128 ctest --test-dir build/rvv --output-on-failure
+RVSP_TEST_VLEN=256 ctest --test-dir build/rvv --output-on-failure
+RVSP_TEST_VLEN=512 ctest --test-dir build/rvv --output-on-failure
+RVSP_TEST_VECTOR=false ctest --test-dir build/rvv --output-on-failure
+python3 tools/check_rvv_assembly.py build/rvv
+```
+
+`RVSP_TEST_SYSROOT` and `QEMU_RISCV64` override emulator paths. For Clang cross
+builds pass `-DCMAKE_C_COMPILER=clang
+-DCMAKE_C_COMPILER_TARGET=riscv64-linux-gnu`. The assembly check rejects vector
+instructions in scalar/dispatcher objects and requires representative indexed,
+wide-offset, FMA and reduction instructions in isolated vector objects.
+
+CI covers GCC/Clang, debug sanitizers, release, OpenMP and these functional
+RVV configurations. Allocation fault injection runs on CMake Linux through
+GNU ld wrappers for malloc/calloc/realloc, checking every library failure point
+and cleanup under ASan/UBSan. Unsupported fault-injection environments report
+SKIP (exit 77). Performance is deliberately outside generic CI.
