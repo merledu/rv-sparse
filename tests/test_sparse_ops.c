@@ -15,6 +15,18 @@ int main(void)
     OK(rvsp_csr_to_bsr(&a, 3, 2, &bsr)); OK(rvsp_spmv_bsr_f32(&bsr, x, y)); CHECK(y[0] == -3 && y[2] == 9);
     OK(rvsp_csr_to_sell(&a, 2, 4, &sell)); OK(rvsp_spmv_sell_f32(&sell, x, y)); CHECK(y[0] == -3 && y[2] == 9);
     rvsp_bsr_destroy(&bsr); rvsp_sell_destroy(&sell);
+    {
+        int32_t erp[] = {0, 0, 0}; float empty_y[] = {99, 99, 99};
+        rvsp_csr_matrix_t empty = {2, 5, 0, erp, NULL, NULL, RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 0};
+        OK(rvsp_csr_to_bsr(&empty, 2, 2, &bsr));
+        OK(rvsp_spmv_bsr_f32(&bsr, NULL, empty_y));
+        CHECK(empty_y[0] == 0 && empty_y[1] == 0 && empty_y[2] == 99);
+        rvsp_bsr_destroy(&bsr); empty_y[0] = empty_y[1] = 99;
+        OK(rvsp_csr_to_sell(&empty, 2, 4, &sell));
+        OK(rvsp_spmv_sell_f32(&sell, NULL, empty_y));
+        CHECK(empty_y[0] == 0 && empty_y[1] == 0 && empty_y[2] == 99);
+        rvsp_sell_destroy(&sell);
+    }
     for (int nrhs = 1; nrhs <= 137; nrhs = nrhs == 1 ? 9 : 137 + (nrhs == 137)) {
         size_t ldb = (size_t)nrhs + 2, ldc = (size_t)nrhs + 3;
         float *b = malloc(5 * ldb * sizeof(float)), *c = malloc(4 * ldc * sizeof(float)); CHECK(b && c);

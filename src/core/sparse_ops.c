@@ -68,6 +68,10 @@ rvsp_status_t rvsp_spmv_bsr_f32(const rvsp_bsr_matrix_t *a, const float *x, floa
     if (status != RVSP_SUCCESS) return status;
     if ((a->nnzb && !x) || (a->rows && !y)) return RVSP_ERROR_NULL_POINTER;
     if (x && x == y) return RVSP_ERROR_INVALID_ARGUMENT;
+    if (!a->nnzb) {
+        for (int32_t r = 0; r < a->rows; ++r) y[r] = 0;
+        return RVSP_SUCCESS;
+    }
     size_t block = (size_t)a->block_rows * a->block_cols;
     for (int32_t r = 0; r < a->rows; ++r) {
         float sum = 0;
@@ -88,6 +92,10 @@ rvsp_status_t rvsp_spmv_sell_f32(const rvsp_sell_matrix_t *a, const float *x, fl
     if (status != RVSP_SUCCESS) return status;
     if ((a->nnz && !x) || (a->rows && !y)) return RVSP_ERROR_NULL_POINTER;
     if (x && x == y) return RVSP_ERROR_INVALID_ARGUMENT;
+    if (!a->nnz) {
+        for (int32_t r = 0; r < a->rows; ++r) y[r] = 0;
+        return RVSP_SUCCESS;
+    }
     for (int32_t r = 0; r < a->rows; ++r) {
         float sum = 0;
         for (int32_t j = 0; j < a->row_nnz[r]; ++j) {
