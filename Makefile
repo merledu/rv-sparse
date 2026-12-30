@@ -118,10 +118,23 @@ else
 $(info ---> vector kernels included)
 endif
 
+# Keep the dispatcher and scalar fallback free of V instructions. Vector
+# objects use the requested ISA in isolation; disable cross-ISA LTO.
+ifeq ($(MARCH_HAS_V),yes)
+CFLAGS += -DRVSP_HAVE_RVV=1
+SCALAR_ARCH_FLAGS ?= -march=rv64gc -mabi=lp64d
+BASE_CFLAGS = $(filter-out -march=% -mabi=% -flto,$(CFLAGS)) $(SCALAR_ARCH_FLAGS) -fno-lto
+VECTOR_CFLAGS = $(filter-out -flto,$(CFLAGS)) -fno-lto
+LDFLAGS := $(filter-out -flto,$(LDFLAGS)) -fno-lto
+else
+BASE_CFLAGS = $(CFLAGS) -DRVSP_HAVE_RVV=0
+endif
+
 SRCS_ALL := $(shell find $(SRC_DIR) -name '*.c')
 SRCS := $(filter-out $(EXCLUDED_SRCS),$(SRCS_ALL))
 
 OBJS := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
+VECTOR_OBJS := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(VECTOR_SRCS))
 
 STATIC_LIB := $(LIB_DIR)/librvsparse.a
 
@@ -155,7 +168,7 @@ EXAMPLE_BINS := $(patsubst $(EXAMPLE_DIR)/%.c,$(BIN_DIR)/examples/%,$(EXAMPLE_SR
 # Targets
 # ------------------------------------------------------------------------------
 
-.PHONY: all dirs clean test check examples run-examples print-config
+.PHONY: all dirs clean test check examples run-examples print-config FORCE
 
 all: dirs $(STATIC_LIB) $(TOOLS_OBJS) $(TEST_BINS) $(EXAMPLE_BINS)
 
@@ -166,25 +179,38 @@ dirs:
 	@mkdir -p $(dir $(OBJS))
 	@mkdir -p $(dir $(TOOLS_OBJS))
 
+CONFIG_STAMP := $(OBJ_DIR)/.config
+FORCE:
+
+# Rebuild after changing compiler, ISA, optimization, tuning or OpenMP flags.
+$(CONFIG_STAMP): FORCE | dirs
+	@printf '%s\n' '$(CC)|$(AR)|$(BASE_CFLAGS)|$(VECTOR_CFLAGS)|$(LDFLAGS)|$(LDLIBS)|$(SRCS)' > $@.tmp
+	@cmp -s $@.tmp $@ || cp $@.tmp $@
+	@rm -f $@.tmp
+
 $(STATIC_LIB): $(OBJS)
 	@echo "  AR      $@"
 	@$(AR) rcs $@ $^
 
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | dirs
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c $(CONFIG_STAMP) | dirs
 	@echo "  CC      $<"
-	@$(CC) $(CFLAGS) -c $< -o $@
+	@$(CC) $(BASE_CFLAGS) -MMD -MP -c $< -o $@
 
-$(OBJ_DIR)/tools/%.o: $(TOOLS_SRC_DIR)/%.c | dirs
+$(VECTOR_OBJS): private BASE_CFLAGS = $(VECTOR_CFLAGS)
+
+$(OBJ_DIR)/tools/%.o: $(TOOLS_SRC_DIR)/%.c $(CONFIG_STAMP) | dirs
 	@echo "  CC      $<"
-	@$(CC) $(CFLAGS) -c $< -o $@
+	@$(CC) $(BASE_CFLAGS) -MMD -MP -c $< -o $@
 
 $(BIN_DIR)/test/%: $(TEST_DIR)/%.c $(STATIC_LIB) $(TOOLS_OBJS) | dirs
 	@echo "  CCLD    $@"
-	@$(CC) $(CFLAGS) $< $(TOOLS_OBJS) -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
+	@$(CC) $(BASE_CFLAGS) -MMD -MP $< $(TOOLS_OBJS) -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
 
 $(BIN_DIR)/examples/%: $(EXAMPLE_DIR)/%.c $(STATIC_LIB) $(TOOLS_OBJS) | dirs
 	@echo "  CCLD    $@"
-	@$(CC) $(CFLAGS) $< $(TOOLS_OBJS) -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
+	@$(CC) $(BASE_CFLAGS) -MMD -MP $< $(TOOLS_OBJS) -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
+
+-include $(OBJS:.o=.d) $(TOOLS_OBJS:.o=.d) $(TEST_BINS:=.d) $(EXAMPLE_BINS:=.d)
 
 test: all
 	@echo ""
