@@ -1,5 +1,7 @@
 # ==============================================================================
 # rv-sparse Build System
+
+.DEFAULT_GOAL := all
 # ==============================================================================
 
 # NOTE:
@@ -90,6 +92,20 @@ ifeq ($(OPENMP),1)
 endif
 
 # ------------------------------------------------------------------------------
+# Build Configuration Tracking
+# ------------------------------------------------------------------------------
+
+DEPFLAGS := -MMD -MP
+CONFIG_STAMP := $(OBJ_DIR)/.build-config
+
+.PHONY: FORCE
+FORCE:
+
+$(CONFIG_STAMP): FORCE | dirs
+	@printf '%s\n' 'CC=$(CC)' 'AR=$(AR)' 'CFLAGS=$(CFLAGS)' 'LDFLAGS=$(LDFLAGS)' 'LDLIBS=$(LDLIBS)' 'TARGET_ARCH=$(TARGET_ARCH)' 'BUILD_TYPE=$(BUILD_TYPE)' 'OPENMP=$(OPENMP)' 'VALGRIND=$(VALGRIND)' > $@.tmp
+	@if ! cmp -s $@.tmp $@; then mv $@.tmp $@; else rm -f $@.tmp; fi
+
+# ------------------------------------------------------------------------------
 # Source Files
 # ------------------------------------------------------------------------------
 
@@ -166,25 +182,26 @@ dirs:
 	@mkdir -p $(dir $(OBJS))
 	@mkdir -p $(dir $(TOOLS_OBJS))
 
-$(STATIC_LIB): $(OBJS)
+$(STATIC_LIB): $(OBJS) $(CONFIG_STAMP)
 	@echo "  AR      $@"
-	@$(AR) rcs $@ $^
+	@rm -f $@
+	@$(AR) rcs $@ $(OBJS)
 
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | dirs
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c $(CONFIG_STAMP) | dirs
 	@echo "  CC      $<"
-	@$(CC) $(CFLAGS) -c $< -o $@
+	@$(CC) $(CFLAGS) $(DEPFLAGS) -MF $(@:.o=.d) -c $< -o $@
 
-$(OBJ_DIR)/tools/%.o: $(TOOLS_SRC_DIR)/%.c | dirs
+$(OBJ_DIR)/tools/%.o: $(TOOLS_SRC_DIR)/%.c $(CONFIG_STAMP) | dirs
 	@echo "  CC      $<"
-	@$(CC) $(CFLAGS) -c $< -o $@
+	@$(CC) $(CFLAGS) $(DEPFLAGS) -MF $(@:.o=.d) -c $< -o $@
 
-$(BIN_DIR)/test/%: $(TEST_DIR)/%.c $(STATIC_LIB) $(TOOLS_OBJS) | dirs
+$(BIN_DIR)/test/%: $(TEST_DIR)/%.c $(STATIC_LIB) $(TOOLS_OBJS) $(CONFIG_STAMP) | dirs
 	@echo "  CCLD    $@"
-	@$(CC) $(CFLAGS) $< $(TOOLS_OBJS) -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
+	@$(CC) $(CFLAGS) $(DEPFLAGS) -MF $@.d -MT $@ $< $(TOOLS_OBJS) -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
 
-$(BIN_DIR)/examples/%: $(EXAMPLE_DIR)/%.c $(STATIC_LIB) $(TOOLS_OBJS) | dirs
+$(BIN_DIR)/examples/%: $(EXAMPLE_DIR)/%.c $(STATIC_LIB) $(TOOLS_OBJS) $(CONFIG_STAMP) | dirs
 	@echo "  CCLD    $@"
-	@$(CC) $(CFLAGS) $< $(TOOLS_OBJS) -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
+	@$(CC) $(CFLAGS) $(DEPFLAGS) -MF $@.d -MT $@ $< $(TOOLS_OBJS) -L$(LIB_DIR) -lrvsparse $(LDFLAGS) $(LDLIBS) -o $@
 
 test: all
 	@echo ""
@@ -227,3 +244,7 @@ print-config:
 clean:
 	@echo "  CLEAN   $(OBJ_DIR) $(BIN_DIR) $(LIB_DIR)"
 	@rm -rf $(OBJ_DIR) $(BIN_DIR) $(LIB_DIR)
+
+# Include compiler-generated header dependencies.
+-include $(OBJS:.o=.d) $(TOOLS_OBJS:.o=.d)
+-include $(TEST_BINS:%=%.d) $(EXAMPLE_BINS:%=%.d)
