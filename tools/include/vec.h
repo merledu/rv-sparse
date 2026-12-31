@@ -15,8 +15,8 @@ typedef struct {
 
 vec_t *vector_create_int(void);
 vec_t *vector_create_float(void);
-void   vector_add_int(vec_t *v, int val);
-void   vector_add_float(vec_t *v, float val);
+int    vector_add_int(vec_t *v, int val);
+int    vector_add_float(vec_t *v, float val);
 void   vector_free(vec_t *v);
 vec_size_t vector_size(vec_t *v);
 

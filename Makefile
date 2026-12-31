@@ -138,6 +138,7 @@ TOOLS_OBJS := $(patsubst $(TOOLS_SRC_DIR)/%.c,$(OBJ_DIR)/tools/%.o,$(TOOLS_SRCS)
 
 TEST_SRCS := $(wildcard $(TEST_DIR)/*.c)
 TEST_BINS := $(patsubst $(TEST_DIR)/%.c,$(BIN_DIR)/test/%,$(TEST_SRCS))
+$(BIN_DIR)/test/test_vec: LDFLAGS += -Wl,--wrap=malloc -Wl,--wrap=realloc
 
 # ------------------------------------------------------------------------------
 # Example Files
