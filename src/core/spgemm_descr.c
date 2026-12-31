@@ -186,6 +186,11 @@ rvsp_status_t rvsp_spgemm_work_estimation(rvsp_spgemm_descr_t descr,
     {
         return RVSP_ERROR_INVALID_ARGUMENT;
     }
+    if (rvsp_csr_check(A->rows, A->cols, A->row_ptr, A->col_idx, NULL) != RVSP_CSR_OK ||
+        rvsp_csr_check(B->rows, B->cols, B->row_ptr, B->col_idx, NULL) != RVSP_CSR_OK)
+    {
+        return RVSP_ERROR_INVALID_CSR;
+    }
 
     /* Re-estimating discards any structure from a previous call. */
     free(descr->c_row_ptr);
