@@ -54,6 +54,11 @@ extern "C"
      *
      *     C = A * B
      *
+     * C must be zero-initialized (for example, rvsp_csr_matrix_t C = {0})
+     * or contain a valid matrix previously returned by rvsp_spgemm_csr().
+     * On success, any previously owned output arrays in C are released and
+     * replaced with the new result. C may alias A or B.
+     *
      * Current implementation:
      *     FP32 x FP32 -> FP32 scalar backend.
      *
