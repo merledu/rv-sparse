@@ -226,12 +226,10 @@ struct CSR assemble_csr_matrix(const char *filePath) {
   // the full pattern by appending the mirror of every off-diagonal entry.
   if (is_symmetric) {
     int stored = nnz;
-    // worst case: every entry is off-diagonal, so we need 2 * stored
-    coo_row = (int *)realloc(coo_row, 2 * stored * sizeof(int));
-    coo_col = (int *)realloc(coo_col, 2 * stored * sizeof(int));
-    coo_val = (float *)realloc(coo_val, 2 * stored * sizeof(float));
-
-    if (!coo_row || !coo_col || !coo_val) {
+    if (stored > 0) {
+    int *new_coo_row =
+        (int *)realloc(coo_row, 2 * stored * sizeof(int));
+    if (!new_coo_row) {
       fprintf(stderr,
               "assemble_csr_matrix: out of memory expanding symmetric\n");
       free(coo_row);
@@ -239,7 +237,32 @@ struct CSR assemble_csr_matrix(const char *filePath) {
       free(coo_val);
       return matrix;
     }
+    coo_row = new_coo_row;
 
+    int *new_coo_col =
+        (int *)realloc(coo_col, 2 * stored * sizeof(int));
+    if (!new_coo_col) {
+      fprintf(stderr,
+              "assemble_csr_matrix: out of memory expanding symmetric\n");
+      free(coo_row);
+      free(coo_col);
+      free(coo_val);
+      return matrix;
+    }
+    coo_col = new_coo_col;
+
+    float *new_coo_val =
+        (float *)realloc(coo_val, 2 * stored * sizeof(float));
+    if (!new_coo_val) {
+      fprintf(stderr,
+              "assemble_csr_matrix: out of memory expanding symmetric\n");
+      free(coo_row);
+      free(coo_col);
+      free(coo_val);
+      return matrix;
+    }
+    coo_val = new_coo_val;
+    }
     for (int k = 0; k < stored; k++) {
       if (coo_row[k] != coo_col[k]) { // skip diagonal, it doesn't mirror
         coo_row[nnz] = coo_col[k];
