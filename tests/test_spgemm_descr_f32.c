@@ -215,7 +215,7 @@ int main(void)
         structure_held = structure_held && (c_col_idx[i] == fx->c.col_idx[i]);
     }
     check(structure_held, "column indices untouched by the second compute");
-            printf("\nCSR validation regression\n");
+    printf("\nCSR validation regression\n");
 
     {
         int32_t bad_a_row_ptr[] = {0, 1, 2};
@@ -248,6 +248,30 @@ int main(void)
                   &validation_ws, &validation_nnz)
                   == RVSP_ERROR_INVALID_CSR,
               "work_estimation rejects out-of-range A column");
+
+        int32_t valid_a_row_ptr[] = {0, 1, 2};
+        int32_t valid_a_col_idx[] = {0, 1};
+        float valid_a_values[] = {1.0f, 1.0f};
+
+        int32_t bad_b_row_ptr[] = {0, 1, 2};
+        int32_t bad_b_col_idx[] = {0, 5};
+        float bad_b_values[] = {1.0f, 2.0f};
+
+        rvsp_csr_matrix_t valid_a = {
+            2, 2, 2, valid_a_row_ptr, valid_a_col_idx, valid_a_values,
+            RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 0
+        };
+
+        rvsp_csr_matrix_t bad_b = {
+            2, 2, 2, bad_b_row_ptr, bad_b_col_idx, bad_b_values,
+            RVSP_DTYPE_FP32, RVSP_FORMAT_CSR, 0
+        };
+
+        check(rvsp_spgemm_work_estimation(
+                  validation_descr, &valid_a, &bad_b,
+                  &validation_ws, &validation_nnz)
+                  == RVSP_ERROR_INVALID_CSR,
+              "work_estimation rejects out-of-range B column");
 
         rvsp_spgemm_descr_destroy(validation_descr);
     }
