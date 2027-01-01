@@ -124,10 +124,14 @@ static void distribute_sym_case1(double avg, double std, int min, int max,
 
   double vals_pos = avg - 3 * std;
 
+#ifdef _OPENMP
 #pragma omp parallel
+#endif
   {
     USHI *is_nz_ind = (USHI *)safe_malloc(id_first * sizeof(USHI));
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = 0; j < low_bandwidth; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -167,7 +171,9 @@ static void distribute_sym_case1(double avg, double std, int min, int max,
       degrees[r1 - j] = curr_degree;
     }
 
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = low_bandwidth; j < r2; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -217,7 +223,9 @@ static void distribute_sym_case1(double avg, double std, int min, int max,
     int curr_seed = random_seed * (j + seed_mult);
     int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
 
+#ifdef _OPENMP
 #pragma omp parallel for
+#endif
     for (int k = 0; k < id_first; k++) {
       is_nz_ind[k] = 0;
     }
@@ -255,10 +263,14 @@ static void distribute_sym_case2(double avg, double std, int min, int max,
 
   double vals_pos = avg - 3 * std;
 
+#ifdef _OPENMP
 #pragma omp parallel
+#endif
   {
     USHI *is_nz_ind = (USHI *)safe_malloc(id_first * sizeof(USHI));
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = 0; j < rl - 1; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -298,7 +310,9 @@ static void distribute_sym_case2(double avg, double std, int min, int max,
       degrees[r1 - j] = curr_degree;
     }
 
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = rl - 1; j < r2; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -345,7 +359,9 @@ static void distribute_sym_case2(double avg, double std, int min, int max,
     int curr_seed = random_seed * (j + seed_mult);
     int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
 
+#ifdef _OPENMP
 #pragma omp parallel for
+#endif
     for (int k = 0; k < id_first; k++) {
       is_nz_ind[k] = 0;
     }
@@ -377,10 +393,14 @@ static void distribute_square_nonsym_case1(double avg, double std, int min,
   int ru = id_first - up_bandwidth;
   double vals_pos = avg - 3 * std;
 
+#ifdef _OPENMP
 #pragma omp parallel
+#endif
   {
     USHI *is_nz_ind = (USHI *)safe_malloc(id_first * sizeof(USHI));
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = 0; j < ru; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -410,7 +430,9 @@ static void distribute_square_nonsym_case1(double avg, double std, int min,
       degrees[j] = curr_degree;
     }
 
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = ru; j < low_bandwidth; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -439,7 +461,9 @@ static void distribute_square_nonsym_case1(double avg, double std, int min,
       degrees[j] = curr_degree;
     }
 
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = low_bandwidth; j < id_first; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -482,10 +506,14 @@ static void distribute_square_nonsym_case2(double avg, double std, int min,
   int ru = id_first - up_bandwidth;
   double vals_pos = avg - 3 * std;
 
+#ifdef _OPENMP
 #pragma omp parallel
+#endif
   {
     USHI *is_nz_ind = (USHI *)safe_malloc(id_first * sizeof(USHI));
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = 0; j < low_bandwidth; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -515,7 +543,9 @@ static void distribute_square_nonsym_case2(double avg, double std, int min,
       degrees[j] = curr_degree;
     }
 
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = low_bandwidth; j < ru; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -545,7 +575,9 @@ static void distribute_square_nonsym_case2(double avg, double std, int min,
       degrees[j] = curr_degree;
     }
 
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = ru; j < id_first; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
@@ -584,10 +616,14 @@ static void distribute_rectangular(double avg, double std, int min, int max,
                                    int seed_mult, int *degrees, int **indices) {
   double vals_pos = avg - 3 * std;
 
+#ifdef _OPENMP
 #pragma omp parallel
+#endif
   {
     USHI *is_nz_ind = (USHI *)safe_malloc(id_second * sizeof(USHI));
+#ifdef _OPENMP
 #pragma omp for
+#endif
     for (int j = 0; j < id_first; j++) {
       int curr_seed = random_seed * (j + seed_mult);
       int curr_degree = rand_count(avg, std, min, max, curr_seed, vals_pos);
