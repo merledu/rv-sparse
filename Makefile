@@ -107,9 +107,10 @@ VECTOR_SRCS := \
 	$(SPGEMM_DIR)/accum_contig_f32.c \
 	$(SPGEMM_DIR)/accum_adaptive_f32.c
 
-# Check only the RISC-V ISA string so unrelated flags cannot match "v".
-MARCH_HAS_V := $(shell printf '%s' '$(ARCH_FLAGS)' | \
-	grep -qE '(^|[[:space:]])-march=rv[0-9]+[a-z0-9_]*v' && echo yes)
+# Ask the compiler instead of parsing -march: extension names such as svinval
+# also contain a "v". The vector sources test this same macro.
+MARCH_HAS_V := $(shell $(CC) $(ARCH_FLAGS) -dM -E -x c /dev/null 2>/dev/null | \
+	grep -qw '__riscv_vector' && echo yes)
 
 ifneq ($(MARCH_HAS_V),yes)
 EXCLUDED_SRCS += $(VECTOR_SRCS)
